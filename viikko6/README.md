@@ -1,0 +1,45 @@
+# Week 6: Docker, reverse proxy, DNS and HTTPS
+
+Documentation page: http://195.148.21.16/viikko6/
+
+| What | URL |
+|---|---|
+| SearXNG (Docker) through Nginx | http://195.148.21.16/salainenhakukone/ |
+| Virtual host 1, HTTPS | https://srv001.dyn.oulu.net/ |
+| Virtual host 1, HTTP (same page) | http://srv001.dyn.oulu.net/ |
+| Virtual host 2, HTTP (different page) | http://fip-195-148-21-16.kaj.poutavm.fi/ |
+
+```
+Browser → :80 /salainenhakukone/ → Nginx → 127.0.0.1:8080 → Docker container "searxng"
+https://srv001.dyn.oulu.net (443/80)        → Nginx vhost 1 → /var/www/srv001
+http://fip-195-148-21-16.kaj.poutavm.fi (80) → Nginx vhost 2 → /var/www/fip
+http://195.148.21.16/...                    → existing default site (weeks 1–6)
+```
+
+## Files
+
+| File | Installed as | Purpose |
+|---|---|---|
+| `config/docker-run.sh` | – | Starts SearXNG (`--restart unless-stopped`, port on 127.0.0.1 only) |
+| `config/viikko6-searxng.conf` | `/etc/nginx/snippets/viikko6-searxng.conf` | Reverse proxy `/salainenhakukone/` → container |
+| `config/viikko6-vhosts` | `/etc/nginx/sites-available/viikko6-vhosts` (+ symlink in `sites-enabled/`) | Two name-based virtual hosts, HTTPS for srv001 |
+| `config/dyndns-update.sh` | – | Updates the A record of srv001.dyn.oulu.net (asks the key, never stores it) |
+| `sites/srv001/index.html` | `/var/www/srv001/index.html` | Page of virtual host 1 (green) |
+| `sites/fip/index.html` | `/var/www/fip/index.html` | Page of virtual host 2 (pink) |
+| `index.html`, `img/` | `/var/www/html/viikko6/` | Documentation page with screenshots |
+
+## Setup summary
+
+1. **Docker:** `sudo apt-get install -y docker.io`, `sudo systemctl enable --now docker`, then `config/docker-run.sh`.
+   Check with `sudo docker ps` and `sudo docker stats --no-stream`.
+2. **Reverse proxy:** copy the snippet to `/etc/nginx/snippets/`, add `include snippets/viikko6-searxng.conf;`
+   inside the existing `server { }` block, `sudo nginx -t && sudo systemctl reload nginx`.
+3. **DNS:** run `config/dyndns-update.sh` (answer `good <IP>` or `nochg <IP>`), check with `dig +short srv001.dyn.oulu.net`.
+4. **Virtual hosts:** create `/var/www/srv001` and `/var/www/fip`, copy the pages, copy `config/viikko6-vhosts`,
+   `sudo ln -s /etc/nginx/sites-available/viikko6-vhosts /etc/nginx/sites-enabled/`, test and reload.
+5. **HTTPS:** install the wildcard certificate as `/etc/ssl/dyn.oulu.net/fullchain.pem` (644) and
+   `/etc/ssl/dyn.oulu.net/privkey.key` (600, root only). TCP 443 is open in the cPouta security group.
+
+## Not in this repository
+
+The DYNDNS key, the private key of the wildcard certificate and the certificate archive are never committed.

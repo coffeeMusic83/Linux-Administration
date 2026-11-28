@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 6 – Docker, reverse proxy, DNS and HTTPS</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
+          --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
+          --mono:"Consolas","Courier New",monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 16px 40px; }
+  .mono, code, pre { font-family:var(--mono); }
+  .term { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .term-bar { padding:10px 14px; border-bottom:1px solid var(--border); color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
+  .term-body { padding:18px 20px; }
+  .prompt { color:var(--green); font-weight:bold; }
+  h1 { font-family:var(--mono); color:var(--green); font-size:2.1rem; margin:10px 0 4px; }
+  h2 { font-family:var(--mono); color:var(--orange); font-size:1.15rem; border-bottom:1px dashed var(--border); padding-bottom:8px; margin:36px 0 14px; }
+  h2 span { color:var(--muted); margin-right:6px; }
+  h3 { color:var(--purple); font-size:1rem; margin:18px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .badge { display:inline-block; border:2px solid var(--pink); color:var(--pink); border-radius:999px; padding:3px 14px;
+           font-family:var(--mono); font-weight:bold; font-size:14px; letter-spacing:1px; box-shadow:0 0 10px rgba(230,10,214,.35); margin:4px 6px 0 0; }
+  .badge.g { border-color:var(--green); color:var(--green); box-shadow:0 0 10px rgba(57,255,20,.3); }
+  .badge.o { border-color:var(--orange); color:var(--orange); box-shadow:0 0 10px rgba(232,89,12,.3); }
+  code { color:var(--green); }
+  pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; overflow-x:auto; color:#f0e68c; font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#21262d; color:var(--purple); }
+  .ok { color:var(--green); font-weight:bold; }
+  a { color:var(--purple); }
+  ul { margin:0; padding-left:20px; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin:6px 0; }
+  .box { border:1px solid var(--purple); border-radius:8px; padding:6px 12px; font-family:var(--mono); font-size:14px; }
+  .box.o { border-color:var(--orange); } .box.p { border-color:var(--pink); } .box.g { border-color:var(--green); }
+  .arrow { color:var(--muted); }
+  figure { margin:14px 0 0; }
+  figure img { max-width:100%; border:1px solid var(--border); border-radius:8px; display:block; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:4px; font-family:var(--mono); }
+  footer { margin-top:40px; border-top:1px dashed var(--border); padding-top:14px; text-align:center; color:var(--muted); font-size:13px; font-family:var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar mono">
+      <span class="dot" style="background:var(--pink)"></span>
+      <span class="dot" style="background:var(--orange)"></span>
+      <span class="dot" style="background:var(--purple)"></span>
+      ubuntu@heidilinux: ~/viikko6
+    </div>
+    <div class="term-body mono">
+      <div><span class="prompt">ubuntu@heidilinux:~$</span> sudo docker ps</div>
+      <h1>Week 6: Docker, Proxy, DNS &amp; HTTPS</h1>
+      <div style="color:var(--muted)">A SearXNG container behind Nginx, my own DNS name, two virtual hosts and a wildcard certificate.</div>
+      <div style="margin-top:12px">
+        <span class="badge">DOCKER</span><span class="badge o">REVERSE PROXY</span><span class="badge g">HTTPS</span>
+      </div>
+    </div>
+  </div>
+
+  <h2><span>00</span>Links</h2>
+  <div class="card">
+    <table>
+      <tr><th>What</th><th>URL</th></tr>
+      <tr><td>SearXNG through the reverse proxy</td><td><a href="http://195.148.21.16/salainenhakukone/">http://195.148.21.16/salainenhakukone/</a></td></tr>
+      <tr><td>Virtual host 1 – HTTPS</td><td><a href="https://srv001.dyn.oulu.net/">https://srv001.dyn.oulu.net/</a></td></tr>
+      <tr><td>Virtual host 1 – HTTP (same page)</td><td><a href="http://srv001.dyn.oulu.net/">http://srv001.dyn.oulu.net/</a></td></tr>
+      <tr><td>Virtual host 2 – HTTP (different page)</td><td><a href="http://fip-195-148-21-16.kaj.poutavm.fi/">http://fip-195-148-21-16.kaj.poutavm.fi/</a></td></tr>
+      <tr><td>GitHub</td><td><a href="https://github.com/coffeeMusic83/Linux-Administration/tree/main/viikko6">github.com/coffeeMusic83/Linux-Administration/tree/main/viikko6</a></td></tr>
+    </table>
+  </div>
+
+  <h2><span>01</span>Overview</h2>
+  <div class="card">
+    <div class="flow"><span class="box p">Browser</span><span class="arrow">→ :80 /salainenhakukone/ →</span><span class="box o">Nginx</span><span class="arrow">→ 127.0.0.1:8080 →</span><span class="box">Docker: searxng</span></div>
+    <div class="flow"><span class="box p">https://srv001.dyn.oulu.net</span><span class="arrow">→ :443 / :80 →</span><span class="box g">Nginx vhost 1 → /var/www/srv001</span></div>
+    <div class="flow"><span class="box p">http://fip-195-148-21-16.kaj.poutavm.fi</span><span class="arrow">→ :80 →</span><span class="box o">Nginx vhost 2 → /var/www/fip</span></div>
+    <div class="flow"><span class="box p">http://195.148.21.16/…</span><span class="arrow">→ :80 →</span><span class="box">existing default site (weeks 1–6)</span></div>
+    <p style="margin-bottom:0">All three names point to the same IP address <code>195.148.21.16</code>. Nginx chooses the site from the <code>Host</code> header.</p>
+  </div>
+
+  <h2><span>02</span>Task A1: Docker and SearXNG</h2>
+  <div class="card">
+    <p style="margin-top:0">Installed Docker from the Ubuntu repository (<code>apt-get install docker.io</code>, <code>systemctl enable --now docker</code>)
+       and tested it with <code>docker run --rm hello-world</code>. Then started the SearXNG metasearch engine:</p>
+<pre>sudo docker run -d \
+  --name searxng \
+  --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -e SEARXNG_BASE_URL=http://195.148.21.16/salainenhakukone/ \
+  searxng/searxng:latest</pre>
+    <ul>
+      <li><code>--restart unless-stopped</code> – the container starts again automatically after a reboot.</li>
+      <li><code>-p 127.0.0.1:8080:8080</code> – the port is published on localhost only, so the container can be reached only through Nginx.
+          Port 8080 was checked to be free first (<code>ss -ltnp</code>).</li>
+      <li><code>SEARXNG_BASE_URL</code> – tells SearXNG that it runs under the sub-path, so its links and CSS use <code>/salainenhakukone/</code>.</li>
+    </ul>
+    <figure><img src="img/docker-run.png" alt="docker run output"><figcaption>docker run: the image is pulled from Docker Hub and the container is started</figcaption></figure>
+    <figure><img src="img/docker-ps-stats.png" alt="docker ps and docker stats"><figcaption>docker ps (container Up, 127.0.0.1:8080-&gt;8080/tcp) and docker stats (0.26 % CPU, 103 MiB RAM); curl to the container returns 200</figcaption></figure>
+  </div>
+
+  <h2><span>03</span>Task A2: reverse proxy /salainenhakukone</h2>
+  <div class="card">
+    <p style="margin-top:0">The location is in its own snippet <code>/etc/nginx/snippets/viikko6-searxng.conf</code>, and the existing default site got one line
+       <code>include snippets/viikko6-searxng.conf;</code> after the Week 5 include. Nothing else in the site was changed (backup in <code>/root/default.backup-before-viikko6</code>).</p>
+<pre>location = /salainenhakukone { return 301 /salainenhakukone/; }
+
+location /salainenhakukone/ {
+    proxy_pass http://127.0.0.1:8080;          # no trailing slash: the path is passed as it is
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Script-Name /salainenhakukone;
+}</pre>
+    <figure><img src="img/searxng-home.png" alt="SearXNG start page"><figcaption>http://195.148.21.16/salainenhakukone/ – styles load and search suggestions work through the proxy</figcaption></figure>
+    <figure><img src="img/searxng-results.png" alt="SearXNG results"><figcaption>Search results combined from several engines (google cse, duckduckgo)</figcaption></figure>
+  </div>
+
+  <h2><span>04</span>Task B1: DNS name srv001.dyn.oulu.net</h2>
+  <div class="card">
+    <p style="margin-top:0">Reserved <code>srv001</code> from the course list and set its A record with the dynamic DNS interface of Hurricane Electric.
+       The key was read with <code>read -rs</code>, so it is not shown on screen, in this page or in the shell history.</p>
+<pre>curl -s "https://dyn.dns.he.net/nic/update" -d "hostname=srv001.dyn.oulu.net" \
+     -d "password=$DYNKEY" -d "myip=195.148.21.16"
+good 195.148.21.16</pre>
+    <figure><img src="img/dns-update.png" alt="DNS update and dig"><figcaption>good 195.148.21.16 – both names resolve to the server (dig +short)</figcaption></figure>
+  </div>
+
+  <h2><span>05</span>Task B2–B4: two virtual hosts with different pages</h2>
+  <div class="card">
+    <table>
+      <tr><th>Name</th><th>Protocols</th><th>Document root</th><th>Look</th></tr>
+      <tr><td class="mono">srv001.dyn.oulu.net</td><td>HTTPS 443 + HTTP 80</td><td class="mono">/var/www/srv001</td><td>green, 🔒</td></tr>
+      <tr><td class="mono">fip-195-148-21-16.kaj.poutavm.fi</td><td>HTTP 80</td><td class="mono">/var/www/fip</td><td>pink, 🌐</td></tr>
+    </table>
+    <ul style="margin-top:12px">
+      <li>Both are in their own site file <code>/etc/nginx/sites-available/viikko6-vhosts</code>, enabled with a symlink in <code>sites-enabled/</code>.</li>
+      <li>Neither block is <code>default_server</code>, so requests to the plain IP still go to the old site and weeks 1–5 keep working.</li>
+      <li>Tested first without DNS: <code>curl -H "Host: srv001.dyn.oulu.net" http://127.0.0.1/</code>.</li>
+    </ul>
+    <figure><img src="img/vhost-srv001-https.png" alt="srv001 over HTTPS"><figcaption>https://srv001.dyn.oulu.net – secure connection, wildcard certificate</figcaption></figure>
+    <figure><img src="img/vhost-srv001-http.png" alt="srv001 over HTTP"><figcaption>http://srv001.dyn.oulu.net – the same page without TLS</figcaption></figure>
+    <figure><img src="img/vhost-fip-http.png" alt="fip over HTTP"><figcaption>http://fip-195-148-21-16.kaj.poutavm.fi – a different page from a different document root</figcaption></figure>
+  </div>
+
+  <h2><span>06</span>HTTPS with the wildcard certificate</h2>
+  <div class="card">
+    <table>
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr><td>Subject / SAN</td><td class="mono">*.dyn.oulu.net</td></tr>
+      <tr><td>Issuer</td><td>Let's Encrypt (YE2)</td></tr>
+      <tr><td>Valid</td><td>25.11.2026 – 23.2.2027</td></tr>
+      <tr><td>Chain</td><td>4 certificates in the .pem file (server + intermediates)</td></tr>
+      <tr><td>Key matches certificate</td><td>same SHA-256 of the public key from both files</td></tr>
+    </table>
+    <ul style="margin-top:12px">
+      <li><code>/etc/ssl/dyn.oulu.net/fullchain.pem</code> – root:root <code>644</code> (public).</li>
+      <li><code>/etc/ssl/dyn.oulu.net/privkey.key</code> – root:root <code>600</code>. The archive had it as <code>755</code>, so I fixed the permissions when installing it.</li>
+      <li>The certificate and key are not in GitHub. TCP 443 was already open in the cPouta security group.</li>
+      <li>The fip name gets no HTTPS: the wildcard covers only <code>*.dyn.oulu.net</code>, not <code>*.kaj.poutavm.fi</code>.</li>
+    </ul>
+    <figure><img src="img/wildcard-cert-check.png" alt="openssl checks"><figcaption>openssl: subject, issuer, validity, chain length and matching public keys</figcaption></figure>
+  </div>
+
+  <h2><span>07</span>Test results</h2>
+  <div class="card">
+    <table>
+      <tr><th>Test</th><th>Result</th></tr>
+      <tr><td>Docker installed, SearXNG container running (docker ps / docker stats)</td><td class="ok">OK</td></tr>
+      <tr><td>http://195.148.21.16/salainenhakukone/ opens SearXNG and searches work</td><td class="ok">OK</td></tr>
+      <tr><td>http://srv001.dyn.oulu.net shows the page</td><td class="ok">OK</td></tr>
+      <tr><td>https://srv001.dyn.oulu.net shows the page with a valid certificate</td><td class="ok">OK</td></tr>
+      <tr><td>Two DNS names on the same server</td><td class="ok">OK – srv001.dyn.oulu.net and fip-195-148-21-16.kaj.poutavm.fi</td></tr>
+      <tr><td>The two names show different pages</td><td class="ok">OK – /var/www/srv001 and /var/www/fip</td></tr>
+      <tr><td>Earlier weeks still work (/viikko2/, /viikko5/)</td><td class="ok">OK – 200</td></tr>
+    </table>
+  </div>
+
+  <h2><span>08</span>What I learned</h2>
+  <div class="card">
+    <h3>A sub-path needs help from both sides</h3>
+    <p>Nginx forwards <code>/salainenhakukone/</code> to the container, but SearXNG must also know its base URL. Otherwise it would create links to
+       <code>/static/...</code> and the page would load without styles – the same problem I solved with ProxyFix in Week 5.</p>
+    <h3>One IP address, many sites</h3>
+    <p style="margin-bottom:0">Name-based virtual hosts are chosen only by the <code>Host</code> header. I could test them with
+       <code>curl -H "Host: ..."</code> before the DNS record even existed.</p>
+  </div>
+
+  <footer>Nginx · Docker · Ubuntu 26.04 LTS · CSC cPouta · Week 6</footer>
+</div>
+</body>
+</html>
