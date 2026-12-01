@@ -8,6 +8,7 @@ Documentation page: http://195.148.21.16/viikko6/
 | Virtual host 1, HTTPS | https://srv001.dyn.oulu.net/ |
 | Virtual host 1, HTTP (same page) | http://srv001.dyn.oulu.net/ |
 | Virtual host 2, HTTP (different page) | http://fip-195-148-21-16.kaj.poutavm.fi/ |
+| Same page under both names | https://srv001.dyn.oulu.net/common/ and http://fip-195-148-21-16.kaj.poutavm.fi/common/ |
 
 ```
 Browser → :80 /salainenhakukone/ → Nginx → 127.0.0.1:8080 → Docker container "searxng"
@@ -26,6 +27,7 @@ http://195.148.21.16/...                    → existing default site (weeks 1�
 | `config/dyndns-update.sh` | – | Updates the A record of srv001.dyn.oulu.net (asks the key, never stores it) |
 | `sites/srv001/index.html` | `/var/www/srv001/index.html` | Page of virtual host 1 (green) |
 | `sites/fip/index.html` | `/var/www/fip/index.html` | Page of virtual host 2 (pink) |
+| `sites/common/index.html` | `/var/www/common/index.html` | Shared page, served at `/common/` by both virtual hosts (`alias`) |
 | `index.html`, `img/` | `/var/www/html/viikko6/` | Documentation page with screenshots |
 
 ## Setup summary
@@ -37,6 +39,7 @@ http://195.148.21.16/...                    → existing default site (weeks 1�
 3. **DNS:** run `config/dyndns-update.sh` (answer `good <IP>` or `nochg <IP>`), check with `dig +short srv001.dyn.oulu.net`.
 4. **Virtual hosts:** create `/var/www/srv001` and `/var/www/fip`, copy the pages, copy `config/viikko6-vhosts`,
    `sudo ln -s /etc/nginx/sites-available/viikko6-vhosts /etc/nginx/sites-enabled/`, test and reload.
+   The shared page goes to `/var/www/common/` and both server blocks serve it at `/common/` with `alias`.
 5. **HTTPS:** install the wildcard certificate as `/etc/ssl/dyn.oulu.net/fullchain.pem` (644) and
    `/etc/ssl/dyn.oulu.net/privkey.key` (600, root only). TCP 443 is open in the cPouta security group.
 

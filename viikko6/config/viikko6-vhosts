@@ -20,6 +20,11 @@ server {
     location / {
         try_files $uri $uri/ =404;
     }
+
+    # The same shared page under both names
+    location /common/ {
+        alias /var/www/common/;
+    }
 }
 
 # Virtual host 2: the DNS name that CSC gives the floating IP (HTTP only)
@@ -33,5 +38,10 @@ server {
 
     location / {
         try_files $uri $uri/ =404;
+    }
+
+    # The same shared page under both names
+    location /common/ {
+        alias /var/www/common/;
     }
 }

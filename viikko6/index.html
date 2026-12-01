@@ -72,6 +72,8 @@
       <tr><td>Virtual host 1 – HTTPS</td><td><a href="https://srv001.dyn.oulu.net/">https://srv001.dyn.oulu.net/</a></td></tr>
       <tr><td>Virtual host 1 – HTTP (same page)</td><td><a href="http://srv001.dyn.oulu.net/">http://srv001.dyn.oulu.net/</a></td></tr>
       <tr><td>Virtual host 2 – HTTP (different page)</td><td><a href="http://fip-195-148-21-16.kaj.poutavm.fi/">http://fip-195-148-21-16.kaj.poutavm.fi/</a></td></tr>
+      <tr><td>Same page under both names</td><td><a href="https://srv001.dyn.oulu.net/common/">https://srv001.dyn.oulu.net/common/</a><br>
+          <a href="http://fip-195-148-21-16.kaj.poutavm.fi/common/">http://fip-195-148-21-16.kaj.poutavm.fi/common/</a></td></tr>
       <tr><td>GitHub</td><td><a href="https://github.com/coffeeMusic83/Linux-Administration/tree/main/viikko6">github.com/coffeeMusic83/Linux-Administration/tree/main/viikko6</a></td></tr>
     </table>
   </div>
@@ -133,7 +135,7 @@ good 195.148.21.16</pre>
     <figure><img src="img/dns-update.png" alt="DNS update and dig"><figcaption>good 195.148.21.16 – both names resolve to the server (dig +short)</figcaption></figure>
   </div>
 
-  <h2><span>05</span>Task B2–B4: two virtual hosts with different pages</h2>
+  <h2><span>05</span>Task B2–B4: two virtual hosts – different pages and one shared page</h2>
   <div class="card">
     <table>
       <tr><th>Name</th><th>Protocols</th><th>Document root</th><th>Look</th></tr>
@@ -145,6 +147,21 @@ good 195.148.21.16</pre>
       <li>Neither block is <code>default_server</code>, so requests to the plain IP still go to the old site and weeks 1–5 keep working.</li>
       <li>Tested first without DNS: <code>curl -H "Host: srv001.dyn.oulu.net" http://127.0.0.1/</code>.</li>
     </ul>
+    <h3>Same page under both names: /common/</h3>
+    <p>The grading has two rows: the two DNS names give <em>the same</em> page, and the two names give <em>a different</em> page.
+       I covered both. The front pages are different (own document roots), and both server blocks also serve one shared page:</p>
+<pre>location /common/ {
+    alias /var/www/common/;      # both virtual hosts read the same folder
+}</pre>
+    <table>
+      <tr><th>URL</th><th>Page</th></tr>
+      <tr><td><a href="https://srv001.dyn.oulu.net/">https://srv001.dyn.oulu.net/</a></td><td>green page – /var/www/srv001</td></tr>
+      <tr><td><a href="http://fip-195-148-21-16.kaj.poutavm.fi/">http://fip-195-148-21-16.kaj.poutavm.fi/</a></td><td>pink page – /var/www/fip (different)</td></tr>
+      <tr><td><a href="https://srv001.dyn.oulu.net/common/">https://srv001.dyn.oulu.net/common/</a></td><td>purple shared page – /var/www/common</td></tr>
+      <tr><td><a href="http://fip-195-148-21-16.kaj.poutavm.fi/common/">http://fip-195-148-21-16.kaj.poutavm.fi/common/</a></td><td>the same purple shared page</td></tr>
+    </table>
+    <p><code>alias</code> differs from <code>root</code>: <code>root</code> adds the URL path after the folder (<code>/var/www/srv001/common/</code>),
+       but <code>alias</code> replaces the path with the folder, so both virtual hosts read <code>/var/www/common/</code>.</p>
     <figure><img src="img/vhost-srv001-https.png" alt="srv001 over HTTPS"><figcaption>https://srv001.dyn.oulu.net – secure connection, wildcard certificate</figcaption></figure>
     <figure><img src="img/vhost-srv001-http.png" alt="srv001 over HTTP"><figcaption>http://srv001.dyn.oulu.net – the same page without TLS</figcaption></figure>
     <figure><img src="img/vhost-fip-http.png" alt="fip over HTTP"><figcaption>http://fip-195-148-21-16.kaj.poutavm.fi – a different page from a different document root</figcaption></figure>
@@ -178,7 +195,8 @@ good 195.148.21.16</pre>
       <tr><td>http://srv001.dyn.oulu.net shows the page</td><td class="ok">OK</td></tr>
       <tr><td>https://srv001.dyn.oulu.net shows the page with a valid certificate</td><td class="ok">OK</td></tr>
       <tr><td>Two DNS names on the same server</td><td class="ok">OK – srv001.dyn.oulu.net and fip-195-148-21-16.kaj.poutavm.fi</td></tr>
-      <tr><td>The two names show different pages</td><td class="ok">OK – /var/www/srv001 and /var/www/fip</td></tr>
+      <tr><td>Both names give the same page</td><td class="ok">OK – /common/ under both names shows the same file /var/www/common/index.html</td></tr>
+      <tr><td>The two names show different pages</td><td class="ok">OK – front pages from /var/www/srv001 and /var/www/fip</td></tr>
       <tr><td>Earlier weeks still work (/viikko2/, /viikko5/)</td><td class="ok">OK – 200</td></tr>
     </table>
   </div>
@@ -188,6 +206,9 @@ good 195.148.21.16</pre>
     <h3>A sub-path needs help from both sides</h3>
     <p>Nginx forwards <code>/salainenhakukone/</code> to the container, but SearXNG must also know its base URL. Otherwise it would create links to
        <code>/static/...</code> and the page would load without styles – the same problem I solved with ProxyFix in Week 5.</p>
+    <h3>root vs. alias</h3>
+    <p>To serve one shared folder from two virtual hosts I used <code>alias</code>. With <code>root</code> Nginx would have looked
+       for the file inside each site's own folder.</p>
     <h3>One IP address, many sites</h3>
     <p style="margin-bottom:0">Name-based virtual hosts are chosen only by the <code>Host</code> header. I could test them with
        <code>curl -H "Host: ..."</code> before the DNS record even existed.</p>
