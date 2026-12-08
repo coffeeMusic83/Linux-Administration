@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viikko 7 D – Node.js- ja Nginx-haavoittuvuudet</title>
+<title>Week 7 D – Node.js and Nginx vulnerabilities</title>
 <style>
   :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
           --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
@@ -47,8 +47,8 @@
     </div>
     <div class="term-body mono">
       <div><span class="prompt">ubuntu@heidilinux:~$</span> node --version; nginx -v</div>
-      <h1>Tehtävä D: Node.js &amp; Nginx</h1>
-      <div style="color:var(--muted)">Yksi Node.js- ja yksi Nginx-haavoittuvuus, alle 3 vuotta vanhoja ja vakavuudeltaan yli CVSS 8.</div>
+      <h1>Task D: Node.js &amp; Nginx</h1>
+      <div style="color:var(--muted)">One Node.js and one Nginx vulnerability, less than 3 years old and with a CVSS score above 8.</div>
       <div style="margin-top:12px"><span class="badge r">CVE-2026-111497 · 9.2</span><span class="badge o">CVE-2026-42945 · 9.2</span></div>
     </div>
   </div>
@@ -56,23 +56,23 @@
   <h2><span>01</span>Node.js: CVE-2026-111497 "Node2Shell"</h2>
   <div class="card">
     <table>
-      <tr><th>CVSS</th><td><strong>9.2 Critical</strong> (CVSS 4.0, NVD). Node.js-projekti luokittelee sen itse "High".</td></tr>
-      <tr><th>Julkaistu / korjattu</th><td>Node.js:n tietoturvajulkaisu <strong>21.10.2026</strong>. Korjatut versiot <code>22.23.4</code>, <code>24.22.1</code> ja <code>26.12.1</code>.
-          Elinkaarensa päässä olevat versiot (20.x ja vanhemmat) eivät saa korjausta.</td></tr>
-      <tr><th>Millainen haavoittuvuus?</th><td>
-        Muistin ylikirjoitus (out-of-bounds write) Node.js:n mukana tulevassa Brotli-purkajassa. Virheellinen Brotli-data tulkittiin tilanteeksi
-        "tarvitaan lisää dataa" eikä virheeksi, jolloin purkaja jatkoi tavujen lisäämistä 8-tavuiseen sisäiseen puskuriin ja kirjoitti sen yli.
-        Jos sovellus purkaa hyökkääjän lähettämää Brotli-dataa <code>node:zlib</code>-moduulilla – tai Node.js:n sisäänrakennettu <code>fetch</code>
-        purkaa automaattisesti Brotli-pakatun vastauksen – hyökkääjä voi korruptoida prosessin muistia.</td></tr>
-      <tr><th>Mitä se voi aiheuttaa?</th><td>
-        Palvelun kaatumisen (palvelunesto), prosessin muistin vuotamisen (esim. avaimet, istunnot) tai pahimmillaan <strong>etäkoodin suorittamisen</strong>
-        palvelun oikeuksilla – ilman tunnistautumista. Sama Brotli-kirjasto on myös muissa ohjelmissa (Python, Bun, Envoy), joten vika ulottui Node.js:n ulkopuolelle.</td></tr>
-      <tr><th>Oma palvelimeni</th><td>
-        Tehtävän A Node.js on Ubuntun paketti <code>v22.22.1</code>, joka on vanhempi kuin korjattu 22.23.4. TCP-loggeri ei käytä Brotlia eikä zlibiä,
-        joten tätä reittiä ei ole – ja AppArmor-profiili rajoittaisi vahinkoa. Silti oikea toimenpide on päivittää paketti (<code>apt upgrade nodejs</code>).</td></tr>
+      <tr><th>CVSS</th><td><strong>9.2 Critical</strong> (CVSS 4.0, NVD). The Node.js project itself rates it "High".</td></tr>
+      <tr><th>Published / fixed</th><td>Node.js security release on <strong>21 Oct 2026</strong>. Fixed versions <code>22.23.4</code>, <code>24.22.1</code> and <code>26.12.1</code>.
+          End-of-life versions (20.x and older) get no fix.</td></tr>
+      <tr><th>What kind of vulnerability?</th><td>
+        An out-of-bounds write in the Brotli decoder bundled with Node.js. Malformed Brotli data was treated as
+        "more input needed" instead of an error, so the decoder kept appending bytes to an 8-byte internal buffer and wrote past its end.
+        If an application decompresses attacker-supplied Brotli data with the <code>node:zlib</code> module – or Node.js's built-in <code>fetch</code>
+        automatically decompresses a Brotli-encoded response – the attacker can corrupt the process memory.</td></tr>
+      <tr><th>What can it cause?</th><td>
+        A crash of the service (denial of service), leaking process memory (e.g. keys, sessions) or at worst <strong>remote code execution</strong>
+        with the service's privileges – without authentication. The same Brotli library is used in other software (Python, Bun, Envoy), so the bug reached beyond Node.js.</td></tr>
+      <tr><th>My own server</th><td>
+        The Node.js from task A is the Ubuntu package <code>v22.22.1</code>, older than the fixed 22.23.4. The TCP logger uses neither Brotli nor zlib,
+        so this path does not exist – and the AppArmor profile would limit the damage. Still, the right action is to update the package (<code>apt upgrade nodejs</code>).</td></tr>
     </table>
-    <p class="src">Lähteet:
-      <a href="https://nodejs.org/en/blog/vulnerability/october-2026-security-releases">Node.js Security Releases (21.10.2026)</a> ·
+    <p class="src">Sources:
+      <a href="https://nodejs.org/en/blog/vulnerability/october-2026-security-releases">Node.js Security Releases (21 Oct 2026)</a> ·
       <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-111497">NVD</a> ·
       <a href="https://www.bleepingcomputer.com/news/security/critical-http2shell-brotli-vulnerability-triggers-emergency-patches/">BleepingComputer</a></p>
   </div>
@@ -81,29 +81,29 @@
   <div class="card">
     <table>
       <tr><th>CVSS</th><td><strong>9.2 Critical</strong> (CVSS 4.0, F5).</td></tr>
-      <tr><th>Julkaistu / korjattu</th><td>Ilmoitettiin F5:lle 21.4.2026, F5:n tiedote <strong>toukokuussa 2026</strong>. Korjatut versiot NGINX Open Source
-          <code>1.30.1</code> ja <code>1.31.0</code>. Hyödyntäminen alkoi jo noin viikon päästä julkaisusta, kun hyökkäyskoodi oli julkinen.</td></tr>
-      <tr><th>Millainen haavoittuvuus?</th><td>
-        Kekomuistin ylivuoto (heap buffer overflow) <code>ngx_http_rewrite_module</code>-moduulissa, joka oli koodissa 18 vuotta (versiosta 0.6.27 alkaen).
-        Vika laukeaa, kun konfiguraatiossa <code>rewrite</code>-direktiiviä seuraa toinen <code>rewrite</code>, <code>if</code> tai <code>set</code>, ja
-        käytetään nimeämätöntä säännöllisen lausekkeen kaappausta (<code>$1</code>, <code>$2</code>), jonka korvausmerkkijonossa on kysymysmerkki (<code>?</code>).
-        Hyökkääjä lähettää tähän sopivan HTTP-pyynnön ilman tunnistautumista.</td></tr>
-      <tr><th>Mitä se voi aiheuttaa?</th><td>
-        Nginxin työprosessin kaatumisen; toistuvilla pyynnöillä työprosessit jäävät kaatumiskierteeseen ja <strong>kaikki saman palvelimen sivustot</strong>
-        heikkenevät (palvelunesto). Pahimmillaan <strong>etäkoodin suoritus</strong> Nginxin työprosessin oikeuksilla – F5:n mukaan, kun ASLR on pois päältä,
-        mutta julkaistu PoC ohittaa ASLR:n yhdistämällä viaan tiedostonluku-primitiivin. Väliaikainen kiertotie: nimetyt kaappaukset nimeämättömien tilalle.</td></tr>
-      <tr><th>Oma palvelimeni</th><td>
-        Nginx-asetuksissani ei ole <code>rewrite</code>-direktiivejä (viikot 1–6 käyttävät <code>location</code>-, <code>proxy_pass</code>- ja <code>alias</code>-direktiivejä),
-        joten haavoittuva koodipolku ei laukea. Paketti kannattaa silti pitää ajan tasalla.</td></tr>
+      <tr><th>Published / fixed</th><td>Reported to F5 on 21 Apr 2026, F5 advisory in <strong>May 2026</strong>. Fixed versions NGINX Open Source
+          <code>1.30.1</code> and <code>1.31.0</code>. Exploitation started about a week after disclosure, once exploit code was public.</td></tr>
+      <tr><th>What kind of vulnerability?</th><td>
+        A heap buffer overflow in <code>ngx_http_rewrite_module</code>, present in the code for 18 years (since version 0.6.27).
+        It triggers when a <code>rewrite</code> directive is followed by another <code>rewrite</code>, <code>if</code> or <code>set</code>, and
+        an unnamed regex capture (<code>$1</code>, <code>$2</code>) is used in a replacement string that contains a question mark (<code>?</code>).
+        The attacker sends a matching HTTP request without authentication.</td></tr>
+      <tr><th>What can it cause?</th><td>
+        A crash of the Nginx worker process; with repeated requests the workers keep crashing and <strong>every site on the same server</strong>
+        suffers (denial of service). At worst <strong>remote code execution</strong> with the worker's privileges – according to F5 when ASLR is off,
+        but the published PoC bypasses ASLR by combining the bug with a file-read primitive. Temporary workaround: named captures instead of unnamed ones.</td></tr>
+      <tr><th>My own server</th><td>
+        My Nginx configuration has no <code>rewrite</code> directives (weeks 1–6 use <code>location</code>, <code>proxy_pass</code> and <code>alias</code>),
+        so the vulnerable code path is not triggered. The package should still be kept up to date.</td></tr>
     </table>
-    <p class="src">Lähteet:
+    <p class="src">Sources:
       <a href="https://thehackernews.com/2026/05/18-year-old-nginx-rewrite-module-flaw.html">The Hacker News</a> ·
       <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42945">NVD</a> ·
       <a href="https://www.bleepingcomputer.com/news/security/18-year-old-nginx-vulnerability-allows-dos-potential-rce/">BleepingComputer</a> ·
       <a href="https://www.securityweek.com/poc-code-published-for-critical-nginx-vulnerability/">SecurityWeek</a></p>
   </div>
 
-  <footer>Tehtävä D · TVT26KMO Linux · viikko 7 · lähteet tarkistettu 8.12.2026</footer>
+  <footer>Task D · TVT26KMO Linux · week 7 · sources checked 8 Dec 2026</footer>
 </div>
 </body>
 </html>

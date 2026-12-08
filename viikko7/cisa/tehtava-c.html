@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viikko 7 C – Kaksi aktiivisesti hyödynnettyä haavoittuvuutta (CISA KEV)</title>
+<title>Week 7 C – Two actively exploited vulnerabilities (CISA KEV)</title>
 <style>
   :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
           --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
@@ -47,69 +47,69 @@
     </div>
     <div class="term-body mono">
       <div><span class="prompt">ubuntu@heidilinux:~$</span> grep -i linux kev.csv</div>
-      <h1>Tehtävä C: CISA KEV</h1>
-      <div style="color:var(--muted)">Kaksi erityyppistä, aktiivisesti hyödynnettyä haavoittuvuutta, jotka voisivat olla suomalaisen yrityksen Linux-palvelimella.</div>
+      <h1>Task C: CISA KEV</h1>
+      <div style="color:var(--muted)">Two different types of actively exploited vulnerabilities that could be found on a Finnish company's Linux server.</div>
       <div style="margin-top:12px"><span class="badge r">CVE-2024-1086</span><span class="badge o">CVE-2026-24061</span></div>
     </div>
   </div>
 
-  <h2><span>00</span>Valinnat ja miksi</h2>
+  <h2><span>00</span>Choices and why</h2>
   <div class="card">
     <ul>
-      <li><strong>CVE-2024-1086</strong> on <em>paikallinen oikeuksien korotus</em> Linuxin ytimessä. Se on jokaisessa päivittämättömässä
-          Ubuntu-, Debian- tai RHEL-palvelimessa, ja se liittyy suoraan tämän viikon aiheeseen, koska vika on nftablesin ytimen osassa (netfilter: nf_tables).</li>
-      <li><strong>CVE-2026-24061</strong> on <em>etänä hyödynnettävä tunnistautumisen ohitus</em> verkkopalvelussa (telnetd). Telnet on yhä käytössä
-          vanhoissa palvelimissa, verkkolaitteissa ja teollisuuden sulautetuissa Linux-järjestelmissä.</li>
+      <li><strong>CVE-2024-1086</strong> is a <em>local privilege escalation</em> in the Linux kernel. It exists on every unpatched
+          Ubuntu, Debian or RHEL server, and it links directly to this week's topic: the bug is in the kernel part of nftables (netfilter: nf_tables).</li>
+      <li><strong>CVE-2026-24061</strong> is a <em>remotely exploitable authentication bypass</em> in a network service (telnetd). Telnet is still used
+          on old servers, network devices and embedded industrial Linux systems.</li>
     </ul>
-    <p style="margin-bottom:0">Tyypit eroavat: ensimmäinen vaatii jo pääsyn koneelle ja nostaa oikeudet rootiksi, toinen antaa root-pääsyn suoraan verkon yli ilman salasanaa.
-       Yhdessä ne kuvaavat tyypillistä hyökkäysketjua: sisäänpääsy → oikeuksien korotus.</p>
+    <p style="margin-bottom:0">The types differ: the first needs some access to the machine already and raises it to root; the second gives root access
+       straight over the network without a password. Together they show a typical attack chain: initial access → privilege escalation.</p>
   </div>
 
   <h2><span>01</span>CVE-2024-1086 – Linux kernel, netfilter nf_tables use-after-free</h2>
   <div class="card">
     <table>
-      <tr><th>Millainen haavoittuvuus?</th><td>
-        Muistinkäsittelyvirhe (use-after-free, CWE-416) Linux-ytimen netfilter-alijärjestelmän <code>nf_tables</code>-osassa eli samassa koodissa,
-        joka toteuttaa nftables-palomuurin. Ydin vapauttaa muistialueen mutta käyttää sitä vielä myöhemmin, jolloin hyökkääjä voi ohjata, mitä vapautettuun
-        muistiin kirjoitetaan. Paikallinen käyttäjä, jolla ei ole erityisoikeuksia, voi näin saada <strong>root-oikeudet</strong>.
-        Vika tuli ytimeen jo vuonna 2014 (versio 3.15) ja koskee ytimiä ennen versioita 6.1.76, 6.6.15 ja 6.7.3.
-        Hyökkääjä tarvitsee ensin jonkin pääsyn koneelle, esimerkiksi murretun verkkosovelluksen kautta, mutta sen jälkeen koko palvelin on hänen.
+      <tr><th>What kind of vulnerability?</th><td>
+        A memory handling bug (use-after-free, CWE-416) in the <code>nf_tables</code> part of the Linux kernel's netfilter subsystem – the same code
+        that implements the nftables firewall. The kernel frees a memory area but still uses it later, so an attacker can control what is written into
+        the freed memory. An unprivileged local user can gain <strong>root privileges</strong> this way.
+        The bug entered the kernel in 2014 (version 3.15) and affects kernels before 6.1.76, 6.6.15 and 6.7.3.
+        The attacker first needs some access to the machine, for example through a compromised web application, but after that the whole server is theirs.
         CVSS 3.1: <strong>7.8 (High)</strong>.</td></tr>
-      <tr><th>Milloin julkaistu / milloin hyödynnetty?</th><td>
-        Julkaistiin <strong>31.1.2024</strong>. Tutkija Notselwyn julkaisi maaliskuussa 2024 yksityiskohtaisen analyysin ja toimivan hyökkäyskoodin (PoC).
-        CISA lisäsi sen KEV-listalle <strong>30.5.2024</strong> aktiivisen hyödyntämisen vuoksi (määräaika liittovaltion virastoille 20.6.2024).
-        <strong>31.10.2025</strong> CISA päivitti tiedon: haavoittuvuutta käytetään myös <strong>kiristyshaittaohjelmakampanjoissa</strong>.</td></tr>
-      <tr><th>Milloin korjaus saatavilla?</th><td>
-        Korjaus tehtiin ytimeen jo <strong>tammikuussa 2024</strong> (commit <code>f342de4e2f33</code>), ja vakaat ytimet 6.1.76, 6.6.15 ja 6.7.3 sisältävät sen.
-        Suuret jakelut (Ubuntu, Debian, RHEL) julkaisivat päivitetyt ytimet alkuvuodesta 2024. Korjaus oli siis saatavilla jo ennen KEV-listausta;
-        kiristyshaittaohjelmat hyödyntävät vuosia myöhemmin palvelimia, joita ei ole päivitetty.</td></tr>
+      <tr><th>When published / when exploited?</th><td>
+        Published on <strong>31 Jan 2024</strong>. In March 2024 the researcher Notselwyn published a detailed write-up and a working exploit (PoC).
+        CISA added it to the KEV catalog on <strong>30 May 2024</strong> because of active exploitation (deadline for federal agencies 20 Jun 2024).
+        On <strong>31 Oct 2025</strong> CISA updated the entry: the vulnerability is also used in <strong>ransomware campaigns</strong>.</td></tr>
+      <tr><th>When was a fix available?</th><td>
+        The kernel was fixed already in <strong>January 2024</strong> (commit <code>f342de4e2f33</code>), and the stable kernels 6.1.76, 6.6.15 and 6.7.3 include it.
+        The major distributions (Ubuntu, Debian, RHEL) shipped updated kernels in early 2024. So the fix existed before the KEV listing;
+        ransomware exploits it years later on servers that were never updated.</td></tr>
     </table>
-    <p class="src">Lähteet:
+    <p class="src">Sources:
       <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-1086">NVD</a> ·
       <a href="https://www.crowdstrike.com/en-us/blog/active-exploitation-linux-kernel-privilege-escalation-vulnerability/">CrowdStrike</a> ·
       <a href="https://www.bleepingcomputer.com/news/security/cisa-warns-of-actively-exploited-linux-privilege-elevation-flaw/">BleepingComputer</a> ·
       <a href="https://securityaffairs.com/184076/security/old-linux-kernel-flaw-cve-2024-1086-resurfaces-in-ransomware-attacks.html">Security Affairs</a></p>
   </div>
 
-  <h2><span>02</span>CVE-2026-24061 – GNU InetUtils telnetd, tunnistautumisen ohitus</h2>
+  <h2><span>02</span>CVE-2026-24061 – GNU InetUtils telnetd, authentication bypass</h2>
   <div class="card">
     <table>
-      <tr><th>Millainen haavoittuvuus?</th><td>
-        Argumentin injektio (argument injection), joka johtaa tunnistautumisen ohitukseen. GNU InetUtils -paketin <code>telnetd</code> ei tarkista itse
-        käyttäjää, vaan käynnistää <code>/usr/bin/login</code>-ohjelman ja liittää sen komentoriville asiakkaan lähettämän <code>USER</code>-ympäristömuuttujan.
-        Jos hyökkääjä lähettää telnetin NEW_ENVIRON-option kautta arvon <code>-f root</code>, <code>login</code> tulkitsee sen valitsimeksi
-        "käyttäjä on jo tunnistettu" ja antaa <strong>root-komentotulkin ilman salasanaa</strong> – suoraan verkon yli, ilman tunnuksia.
-        Vika oli koodissa lähes 11 vuotta (versiot 1.9.3–2.7). CVSS 3.1: <strong>9.8 (Critical)</strong>.</td></tr>
-      <tr><th>Milloin julkaistu / milloin hyödynnetty?</th><td>
-        GNU:n tietoturvatiedote julkaistiin oss-security-listalla <strong>20.1.2026</strong> ja CVE <strong>21.1.2026</strong>.
-        Hyödyntäminen alkoi muutamassa päivässä: tietoturvayhtiöt havaitsivat koordinoidun kampanjan TCP-porttiin 23, ja Metasploit-moduuli tuli nopeasti saataville.
-        CISA lisäsi haavoittuvuuden KEV-listalle tammikuun lopussa 2026 (määräaika liittovaltion virastoille <strong>16.2.2026</strong>).</td></tr>
-      <tr><th>Milloin korjaus saatavilla?</th><td>
-        Korjaus heti julkaisun yhteydessä: GNU InetUtils <strong>2.8</strong> (tammikuu 2026). Debian julkaisi korjatut paketit tammikuussa ja
-        Ubuntu tiedotteen <strong>USN-7992-1 2.2.2026</strong> (24.04 LTS: <code>2:2.5-3ubuntu4.1</code>, 22.04 LTS: <code>2:2.2-2ubuntu0.2</code>).
-        Paras korjaus on silti olla ajamatta telnetiä lainkaan: käytä SSH:ta ja estä TCP/23 palomuurilla.</td></tr>
+      <tr><th>What kind of vulnerability?</th><td>
+        Argument injection leading to authentication bypass. The <code>telnetd</code> in GNU InetUtils does not check the user itself; it starts
+        <code>/usr/bin/login</code> and puts the <code>USER</code> environment variable sent by the client on its command line.
+        If the attacker sends the value <code>-f root</code> through the telnet NEW_ENVIRON option, <code>login</code> reads it as the option
+        "user is already authenticated" and gives a <strong>root shell without a password</strong> – directly over the network, with no credentials.
+        The bug was in the code for almost 11 years (versions 1.9.3–2.7). CVSS 3.1: <strong>9.8 (Critical)</strong>.</td></tr>
+      <tr><th>When published / when exploited?</th><td>
+        The GNU advisory was posted on the oss-security list on <strong>20 Jan 2026</strong> and the CVE on <strong>21 Jan 2026</strong>.
+        Exploitation began within days: security companies saw a coordinated campaign against TCP port 23, and a Metasploit module appeared quickly.
+        CISA added it to the KEV catalog at the end of January 2026 (deadline for federal agencies <strong>16 Feb 2026</strong>).</td></tr>
+      <tr><th>When was a fix available?</th><td>
+        A fix came with the disclosure: GNU InetUtils <strong>2.8</strong> (January 2026). Debian released fixed packages in January and
+        Ubuntu published <strong>USN-7992-1 on 2 Feb 2026</strong> (24.04 LTS: <code>2:2.5-3ubuntu4.1</code>, 22.04 LTS: <code>2:2.2-2ubuntu0.2</code>).
+        The best fix is still not to run telnet at all: use SSH and block TCP/23 in the firewall.</td></tr>
     </table>
-    <p class="src">Lähteet:
+    <p class="src">Sources:
       <a href="https://ubuntu.com/security/CVE-2026-24061">Ubuntu Security</a> ·
       <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-24061">NVD</a> ·
       <a href="https://security-tracker.debian.org/tracker/CVE-2026-24061">Debian Security Tracker</a> ·
@@ -117,14 +117,14 @@
       <a href="https://www.securityweek.com/organizations-warned-of-exploited-linux-vulnerabilities/">SecurityWeek</a></p>
   </div>
 
-  <h2><span>03</span>Mitä tästä opin</h2>
+  <h2><span>03</span>What I learned</h2>
   <div class="card">
-    <p style="margin:0">Molemmissa tapauksissa korjaus oli saatavilla nopeasti, mutta hyökkäykset osuvat päivittämättömiin palvelimiin – CVE-2024-1086:ta
-       hyödynnettiin kiristyshaittaohjelmissa lähes kaksi vuotta korjauksen jälkeen. Ylläpidon kannalta tärkeintä on säännöllinen päivittäminen
-       (<code>apt update &amp;&amp; apt upgrade</code>, uudelleenkäynnistys ytimen päivityksen jälkeen) ja tarpeettomien palveluiden, kuten telnetin, poistaminen.</p>
+    <p style="margin:0">In both cases a fix was available quickly, but the attacks hit unpatched servers – CVE-2024-1086 was used by ransomware almost
+       two years after the fix. For administration the most important things are regular updates
+       (<code>apt update &amp;&amp; apt upgrade</code>, and a reboot after a kernel update) and removing unnecessary services such as telnet.</p>
   </div>
 
-  <footer>Tehtävä C · TVT26KMO Linux · viikko 7 · lähteet tarkistettu 8.12.2026</footer>
+  <footer>Task C · TVT26KMO Linux · week 7 · sources checked 8 Dec 2026</footer>
 </div>
 </body>
 </html>
