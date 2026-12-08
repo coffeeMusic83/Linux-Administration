@@ -1,0 +1,209 @@
+/* Week 6 extra: "Deep Search" underwater theme for SearXNG
+   Animated: light rays, rising bubbles, swaying seaweed, swimming fish and a shark; rocky cliffs on the sides (all pure CSS + inline SVG).
+   Loaded by Nginx (sub_filter adds a <link> before </head>).
+   Fonts: Bangers and Anton (SIL Open Font License), self-hosted – no Google requests. */
+
+@font-face { font-family: "Bangers"; src: url("fonts/bangers.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Anton";   src: url("fonts/anton.woff2")   format("woff2"); font-display: swap; }
+
+:root {
+  --sea-surface: #7fe3f2;
+  --sea-aqua:    #3fd0e6;
+  --sea-deep:    #073457;
+  --sea-abyss:   #04182c;
+  --coral:       #ff8a6b;
+  --glow:        #8ff3ff;
+  --text:        #e6fbff;
+  --card:        rgba(4, 36, 64, .62);
+}
+
+/* ---------- the ocean ---------- */
+html, body { background-color: var(--sea-deep) !important; }
+body {
+  color: var(--text) !important;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    /* the surface far above, seen from below */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'><path fill='%23c9f6ff' opacity='.55' d='M0 0 L400 0 L400 14 Q375 22 350 14 T300 14 T250 14 T200 14 T150 14 T100 14 T50 14 T0 14Z'/><path fill='none' stroke='%23ffffff' stroke-width='1.5' opacity='.6' d='M0 14 Q25 22 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14'/></svg>") left 0 top 0 / 100% 7vh no-repeat fixed,
+    /* sandy sea floor with rocks, corals and a starfish */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'><path fill='%23e9cf98' d='M0 30 Q40 20 90 28 T190 26 T290 30 T400 24 L400 60 L0 60Z'/><path fill='%23d8b97c' d='M0 42 Q60 36 120 44 T260 42 T400 40 L400 60 L0 60Z'/><ellipse cx='70' cy='30' rx='18' ry='9' fill='%237c8aa5'/><ellipse cx='84' cy='33' rx='10' ry='6' fill='%236a7690'/><ellipse cx='320' cy='27' rx='22' ry='10' fill='%237c8aa5'/><g fill='%23ff6f91'><path d='M150 30 L152 12 L148 4 L153 10 L156 2 L156 12 L162 6 L158 16 L160 30Z'/></g><g fill='%23ffb347'><path d='M230 28 Q226 14 232 6 Q234 16 238 10 Q240 18 244 12 Q246 22 240 28Z'/></g><g fill='%23c38bff'><circle cx='270' cy='22' r='5'/><circle cx='278' cy='18' r='6'/><circle cx='286' cy='23' r='5'/></g><g fill='%23fff2c4'><path d='M110 34 l3 -6 l3 6 l6 1 l-5 4 l2 6 l-6 -3 l-6 3 l2 -6 l-5 -4Z'/></g> </svg>") left 0 bottom 0 / 100% 14vh no-repeat fixed,
+    /* dark rocky cliffs on both sides */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'><path fill='%231d3b57' d='M0 200 L0 40 Q14 30 22 52 L30 46 Q44 70 40 96 L56 110 Q50 140 66 160 L80 200Z'/><path fill='%23264d6e' d='M0 200 L0 90 Q16 84 24 104 L34 100 Q44 130 38 150 L52 200Z'/><path fill='%231d3b57' d='M400 200 L400 30 Q384 24 378 46 L368 42 Q352 70 358 96 L342 112 Q350 140 334 164 L318 200Z'/><path fill='%23264d6e' d='M400 200 L400 84 Q384 80 378 100 L366 96 Q356 128 364 150 L350 200Z'/><g fill='%2333618a' opacity='.6'><ellipse cx='18' cy='70' rx='6' ry='3'/><ellipse cx='30' cy='128' rx='7' ry='3'/><ellipse cx='384' cy='62' rx='6' ry='3'/><ellipse cx='372' cy='130' rx='7' ry='3'/></g></svg>") left 0 bottom 8vh / 100% 62vh no-repeat fixed,
+    /* water: bright near the surface, dark in the deep */
+    linear-gradient(180deg, var(--sea-surface) 0%, #29b6d6 18%, #127fae 42%, var(--sea-deep) 70%, var(--sea-abyss) 100%) fixed !important;
+}
+
+/* everything SearXNG draws stays above the animated layers */
+main, #main_index, #main_results { position: relative; z-index: 2; }
+footer { position: relative; z-index: 1; }   /* lower than main, so the fish in footer::before swim behind the search box */
+
+/* light rays from the surface (gently moving) */
+html::before {
+  content: ""; position: fixed; inset: -10% -20% 0 -20%; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(100deg,
+      rgba(255,255,255,0) 0 60px, rgba(255,255,255,.10) 60px 110px,
+      rgba(255,255,255,0) 110px 190px, rgba(255,255,255,.06) 190px 220px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 40%, transparent 75%);
+          mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 40%, transparent 75%);
+  animation: rays 14s ease-in-out infinite alternate;
+}
+@keyframes rays { from { transform: translateX(-3%) skewX(-4deg); opacity: .7; } to { transform: translateX(3%) skewX(4deg); opacity: 1; } }
+
+/* rising bubbles (two tile sizes = two depths) */
+html::after {
+  content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background-image: radial-gradient(circle at 40px 500px, rgba(255,255,255,.85) 0 2.0999999999999996px, rgba(255,255,255,.25) 2.4000000000000004px 6px, transparent 7px), radial-gradient(circle at 140px 300px, rgba(255,255,255,.85) 0 1.4px, rgba(255,255,255,.25) 1.6px 4px, transparent 5px), radial-gradient(circle at 220px 560px, rgba(255,255,255,.85) 0 2.8px, rgba(255,255,255,.25) 3.2px 8px, transparent 9px), radial-gradient(circle at 90px 120px, rgba(255,255,255,.85) 0 1.75px, rgba(255,255,255,.25) 2.0px 5px, transparent 6px), radial-gradient(circle at 260px 200px, rgba(255,255,255,.85) 0 1.0499999999999998px, rgba(255,255,255,.25) 1.2000000000000002px 3px, transparent 4px), radial-gradient(circle at 180px 420px, rgba(255,255,255,.85) 0 1.75px, rgba(255,255,255,.25) 2.0px 5px, transparent 6px), radial-gradient(circle at 40px 500px, rgba(255,255,255,.85) 0 2.0999999999999996px, rgba(255,255,255,.25) 2.4000000000000004px 6px, transparent 7px), radial-gradient(circle at 140px 300px, rgba(255,255,255,.85) 0 1.4px, rgba(255,255,255,.25) 1.6px 4px, transparent 5px), radial-gradient(circle at 220px 560px, rgba(255,255,255,.85) 0 2.8px, rgba(255,255,255,.25) 3.2px 8px, transparent 9px), radial-gradient(circle at 90px 120px, rgba(255,255,255,.85) 0 1.75px, rgba(255,255,255,.25) 2.0px 5px, transparent 6px), radial-gradient(circle at 260px 200px, rgba(255,255,255,.85) 0 1.0499999999999998px, rgba(255,255,255,.25) 1.2000000000000002px 3px, transparent 4px), radial-gradient(circle at 180px 420px, rgba(255,255,255,.85) 0 1.75px, rgba(255,255,255,.25) 2.0px 5px, transparent 6px);
+  background-size: 300px 600px, 300px 600px, 300px 600px, 300px 600px, 300px 600px, 300px 600px,
+                   180px 360px, 180px 360px, 180px 360px, 180px 360px, 180px 360px, 180px 360px;
+  animation: bubbles 18s linear infinite;
+  opacity: .8;
+}
+@keyframes bubbles {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 90px 0, 90px 0, 90px 0, 90px 0, 90px 0, 90px 0; }
+  to   { background-position: 0 -600px, 0 -600px, 0 -600px, 0 -600px, 0 -600px, 0 -600px,
+                               90px -1080px, 90px -1080px, 90px -1080px, 90px -1080px, 90px -1080px, 90px -1080px; }
+}
+
+/* swaying seaweed on both sides */
+body::before {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 6vh; height: 36vh; z-index: 1; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'><path fill='%232fae7a' d='M20 200 C6 155.0 34 110.0 16 50 C40 110.0 14 155.0 28 200Z'/><path fill='%233cc98c' d='M38 200 C24 167.0 52 134.0 34 90 C58 134.0 32 167.0 46 200Z'/><path fill='%2324935f' d='M55 200 C41 149.0 69 98.0 51 30 C75 98.0 49 149.0 63 200Z'/><path fill='%233cc98c' d='M72 200 C58 173.0 86 146.0 68 110 C92 146.0 66 173.0 80 200Z'/><path fill='%233cc98c' d='M330 200 C316 164.0 344 128.0 326 80 C350 128.0 324 164.0 338 200Z'/><path fill='%2324935f' d='M348 200 C334 147.5 362 95.0 344 25 C368 95.0 342 147.5 356 200Z'/><path fill='%232fae7a' d='M366 200 C352 159.5 380 119.0 362 65 C386 119.0 360 159.5 374 200Z'/><path fill='%233cc98c' d='M384 200 C370 171.5 398 143.0 380 105 C404 143.0 378 171.5 392 200Z'/></svg>") center bottom / 100% 100% no-repeat;
+  transform-origin: bottom center;
+  animation: sway 6s ease-in-out infinite alternate;
+}
+@keyframes sway { from { transform: skewX(-3deg); } to { transform: skewX(3deg); } }
+
+/* a school of fish swimming right, another swimming left */
+body::after {
+  content: ""; position: fixed; top: 46vh; left: 0; width: 260px; height: 104px; z-index: 1; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120'><g transform='translate(60 40) scale(1.3 1.3)'><path fill='%23ff6a1a' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23ff8a3d'/><path fill='%23ff6a1a' d='M-6 -9 Q2 -17 8 -8Z'/><path fill='%23ffffff' d='M2 -9.5 Q5 0 2 9.5 L6 9 Q9 0 6 -9Z'/><path fill='%23ffffff' d='M-10 -8 Q-7 0 -10 8 L-7 8.5 Q-4 0 -7 -8.5Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(110 70) scale(0.9 0.9)'><path fill='%23f2b705' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23ffd23f'/><path fill='%23f2b705' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(150 30) scale(0.8 0.8)'><path fill='%23f2b705' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23ffd23f'/><path fill='%23f2b705' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(200 60) scale(1.1 1.1)'><path fill='%231f6fd1' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%233aa0ff'/><path fill='%231f6fd1' d='M-6 -9 Q2 -17 8 -8Z'/><path fill='%23ffe066' d='M2 -9.5 Q5 0 2 9.5 L6 9 Q9 0 6 -9Z'/><path fill='%23ffe066' d='M-10 -8 Q-7 0 -10 8 L-7 8.5 Q-4 0 -7 -8.5Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(250 95) scale(0.7 0.7)'><path fill='%23ff6a1a' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23ff8a3d'/><path fill='%23ff6a1a' d='M-6 -9 Q2 -17 8 -8Z'/><path fill='%23ffffff' d='M2 -9.5 Q5 0 2 9.5 L6 9 Q9 0 6 -9Z'/><path fill='%23ffffff' d='M-10 -8 Q-7 0 -10 8 L-7 8.5 Q-4 0 -7 -8.5Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g></svg>") center / contain no-repeat;
+  animation: swim-right 38s linear infinite;
+}
+@keyframes swim-right {
+  0%   { transform: translate(-300px, 0); }
+  50%  { transform: translate(50vw, -6vh); }
+  100% { transform: translate(calc(100vw + 40px), 2vh); }
+}
+footer::before {
+  content: ""; position: fixed; top: 24vh; left: 0; width: 170px; height: 68px; z-index: 1; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80'><g transform='translate(40 30) scale(-0.7 0.7)'><path fill='%238a5cf0' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23b48cff'/><path fill='%238a5cf0' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(90 50) scale(-0.6 0.6)'><path fill='%238a5cf0' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23b48cff'/><path fill='%238a5cf0' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(140 25) scale(-0.75 0.75)'><path fill='%232fcf9b' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%237cf2c9'/><path fill='%232fcf9b' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g><g transform='translate(170 60) scale(-0.55 0.55)'><path fill='%238a5cf0' d='M-18 0 L-30 -9 L-27 0 L-30 9Z'/><ellipse cx='0' cy='0' rx='20' ry='10' fill='%23b48cff'/><path fill='%238a5cf0' d='M-6 -9 Q2 -17 8 -8Z'/><circle cx='12' cy='-2.5' r='2.4' fill='%23fff'/><circle cx='12.6' cy='-2.5' r='1.3' fill='%2312233a'/></g></svg>") center / contain no-repeat;
+  animation: swim-left 52s linear infinite;
+  animation-delay: -20s;
+}
+@keyframes swim-left {
+  0%   { transform: translate(calc(100vw + 40px), 0); }
+  50%  { transform: translate(45vw, 5vh); }
+  100% { transform: translate(-220px, -2vh); }
+}
+
+/* a shark cruising slowly from right to left */
+footer::after {
+  content: ""; position: fixed; top: 58vh; left: 0; width: min(34vw, 340px); aspect-ratio: 340 / 140; z-index: 1; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 140'><path fill='%236f8fa8' d='M300 70 L338 34 L326 72 L338 112 Z'/><path fill='%237d9bb3' d='M20 74 Q60 40 150 42 Q250 44 306 70 Q250 98 150 100 Q70 102 20 74Z'/><path fill='%23eef5f9' d='M24 78 Q70 98 150 98 Q240 96 296 74 Q240 88 150 88 Q80 88 24 78Z'/><path fill='%236f8fa8' d='M140 44 L170 4 L186 46Z'/><path fill='%236f8fa8' d='M118 92 L92 128 L150 96Z'/><path fill='%236f8fa8' d='M236 88 L250 104 L256 86Z'/><g stroke='%2356738b' stroke-width='2' fill='none'><path d='M86 58 Q82 70 86 82'/><path d='M94 57 Q90 70 94 83'/><path d='M102 56 Q98 70 102 84'/></g><circle cx='52' cy='64' r='4' fill='%2312233a'/><circle cx='53' cy='63' r='1.3' fill='%23fff'/><path fill='none' stroke='%2341566a' stroke-width='2' d='M28 80 Q40 84 54 82'/></svg>") center / contain no-repeat;
+  animation: shark 30s linear infinite;
+  animation-delay: -6s;
+}
+@keyframes shark {
+  0%   { transform: translate(calc(100vw + 20px), 0); }
+  25%  { transform: translate(70vw, -3vh); }
+  50%  { transform: translate(45vw, 2vh); }
+  75%  { transform: translate(20vw, -2vh); }
+  100% { transform: translate(-380px, 1vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html::before, html::after, body::before, body::after, footer::before, footer::after { animation: none !important; }
+}
+
+/* ---------- big title on the front page ---------- */
+.index .title { background: none !important; height: auto !important; margin-bottom: 1.5rem; }
+.index .title h1 {
+  font-size: 0 !important;
+  visibility: visible !important;   /* SearXNG hides the text and shows a logo image instead */
+  text-align: center;
+}
+.index .title h1 * { display: none !important; }
+.index .title h1::before {
+  content: "DEEP";
+  display: block;
+  font: 400 clamp(3.2rem, 10vw, 6.5rem)/1 "Bangers", "Impact", sans-serif;
+  letter-spacing: .1em;
+  color: #fff;
+  -webkit-text-stroke: 2px #0a5a86;
+  text-shadow: 4px 4px 0 #0a5a86, 0 0 26px rgba(143,243,255,.9);
+  animation: float 5s ease-in-out infinite alternate;
+}
+.index .title h1::after {
+  content: "search";
+  display: block;
+  margin-top: .2rem;
+  font: 400 clamp(1.8rem, 5vw, 3.2rem)/1 "Anton", "Impact", sans-serif;
+  letter-spacing: .35em;
+  text-transform: uppercase;
+  color: var(--glow);
+  text-shadow: 0 0 10px rgba(143,243,255,.9), 0 0 24px rgba(63,208,230,.8);
+}
+@keyframes float { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
+
+/* small logo on the results page */
+#search_logo { width: auto !important; overflow: visible !important; }
+#search_logo span, #search_logo svg, #search_logo img { display: none !important; }
+#search_logo::after {
+  content: "DS";
+  font: 400 2.1rem/1 "Bangers", "Impact", sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 1.5px #0a5a86;
+  text-shadow: 3px 3px 0 #0a5a86, 0 0 14px rgba(143,243,255,.8);
+  white-space: nowrap;
+}
+
+/* ---------- search box: a glass bubble ---------- */
+.search_box {
+  background: rgba(255,255,255,.88) !important;
+  border: 2px solid rgba(255,255,255,.95) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 0 6px rgba(143,243,255,.25), 0 0 30px rgba(143,243,255,.6), inset 0 -6px 14px rgba(63,208,230,.25) !important;
+}
+#q { color: #063a5c !important; font-size: 1.15rem !important; background: transparent !important; }
+#send_search, #clear_search { color: #0a7fa6 !important; background: transparent !important; }
+
+/* ---------- top links, categories, filters ---------- */
+#links_on_top a, #links_on_top a span { color: #fff !important; font-family: "Anton", sans-serif; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 8px rgba(143,243,255,.8); }
+.category_button { font-family: "Anton", sans-serif !important; text-transform: uppercase; letter-spacing: .06em; color: var(--text) !important; }
+.category_button.selected, .category_button:hover { color: var(--glow) !important; border-bottom-color: var(--coral) !important; }
+.search_filters select {
+  background-color: var(--card) !important; color: var(--text) !important;
+  border: 1px solid rgba(143,243,255,.6) !important; border-radius: 999px !important;
+}
+
+/* ---------- results: frosted glass ---------- */
+#urls .result, #sidebar details {
+  background: var(--card) !important;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  border: 1px solid rgba(143,243,255,.35) !important;
+  border-left: 5px solid var(--sea-aqua) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.25);
+  padding: 1rem 1.2rem !important;
+  margin-bottom: 1rem !important;
+}
+#urls .result:hover { border-left-color: var(--coral) !important; }
+.result h3, .result h3 a { font-family: "Anton", sans-serif !important; font-weight: 400 !important; letter-spacing: .03em; color: var(--glow) !important; }
+.result .url_header, .result .url_header * { color: #ffc2a8 !important; }
+.result .content, .result .content * { color: var(--text) !important; }
+.result .engines, .result .engines * { color: #9cc7d8 !important; }
+.result .content .highlight, .result h3 .highlight { color: #fff !important; background: rgba(255,138,107,.35); }
+#sidebar, #sidebar * { color: var(--text) !important; }
+
+/* ---------- pagination, back to top, footer ---------- */
+#pagination button, #backToTop a {
+  font-family: "Bangers", sans-serif !important; letter-spacing: .08em;
+  background: var(--coral) !important; color: #fff !important;
+  border: 0 !important; border-radius: 999px !important;
+  box-shadow: 0 0 14px rgba(255,138,107,.6);
+}
+footer { background: transparent !important; }
+footer, footer p { color: var(--text) !important; }
+footer p { display: inline-block; background: rgba(4,36,64,.65); padding: .3rem .9rem; border-radius: 999px; }
+footer a { color: var(--glow) !important; }
