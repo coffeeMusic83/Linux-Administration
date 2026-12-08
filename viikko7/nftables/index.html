@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 7 B – nftables firewall</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
+          --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
+          --mono:"Consolas","Courier New",monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 16px 40px; }
+  .mono, code, pre { font-family:var(--mono); }
+  .term { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .term-bar { padding:10px 14px; border-bottom:1px solid var(--border); color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
+  .term-body { padding:18px 20px; }
+  .prompt { color:var(--green); font-weight:bold; }
+  h1 { font-family:var(--mono); color:var(--green); font-size:2rem; margin:10px 0 4px; }
+  h2 { font-family:var(--mono); color:var(--orange); font-size:1.15rem; border-bottom:1px dashed var(--border); padding-bottom:8px; margin:36px 0 14px; }
+  h2 span { color:var(--muted); margin-right:6px; }
+  h3 { color:var(--purple); font-size:1rem; margin:18px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .badge { display:inline-block; border:2px solid var(--pink); color:var(--pink); border-radius:999px; padding:3px 14px;
+           font-family:var(--mono); font-weight:bold; font-size:14px; letter-spacing:1px; box-shadow:0 0 10px rgba(230,10,214,.35); margin:4px 6px 0 0; }
+  .badge.g { border-color:var(--green); color:var(--green); box-shadow:0 0 10px rgba(57,255,20,.3); }
+  code { color:var(--green); }
+  pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; overflow-x:auto; color:#f0e68c; font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#21262d; color:var(--purple); }
+  .ok { color:var(--green); font-weight:bold; }
+  .no { color:var(--red); font-weight:bold; }
+  a { color:var(--purple); }
+  ul { margin:0; padding-left:20px; }
+  figure { margin:14px 0 0; }
+  figure img { max-width:100%; border:1px solid var(--border); border-radius:8px; display:block; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:4px; font-family:var(--mono); }
+  footer { margin-top:40px; border-top:1px dashed var(--border); padding-top:14px; text-align:center; color:var(--muted); font-size:13px; font-family:var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar mono">
+      <span class="dot" style="background:var(--pink)"></span>
+      <span class="dot" style="background:var(--orange)"></span>
+      <span class="dot" style="background:var(--purple)"></span>
+      ubuntu@server-b: ~
+    </div>
+    <div class="term-body mono">
+      <div><span class="prompt">ubuntu@server-b:~$</span> sudo nft list ruleset</div>
+      <h1>Week 7 B: nftables firewall</h1>
+      <div style="color:var(--muted)">A default-drop host firewall built step by step, tested from a second server, and made persistent.</div>
+      <div style="margin-top:12px"><span class="badge">POLICY DROP</span><span class="badge g">SSH ALWAYS OPEN</span></div>
+    </div>
+  </div>
+
+  <h2><span>00</span>Setup and roles</h2>
+  <div class="card">
+    <table>
+      <tr><th>Role in the assignment</th><th>My server</th><th>Address</th></tr>
+      <tr><td>Course server A (protected, firewall)</td><td><code>server-b</code></td><td>128.214.255.114 (ens3, IPv4 only)</td></tr>
+      <tr><td>Course server B (tester)</td><td><code>heidilinux</code></td><td>195.148.21.16</td></tr>
+    </table>
+    <p style="margin-bottom:0"><strong>Why the roles are swapped:</strong> heidilinux runs Docker (SearXNG). The course page warns that
+      <code>flush ruleset</code> and a forward-drop policy would break Docker's own nftables rules, so the firewall was built on
+      server-b, which has no Docker. On the tester <code>SERVER=128.214.255.114</code>; on server-b <code>TESTER=195.148.21.16</code>.
+      tcpdump confirmed that packets from heidilinux arrive at server-b with the source address 195.148.21.16 (the floating IP).</p>
+  </div>
+
+  <h2><span>01</span>Before the firewall</h2>
+  <div class="card">
+    <figure><img src="img/01-03-nmap-before-and-after.png" alt=""><figcaption>Top: nmap without the firewall – 80 and 8080 (test server) open, 443 and 9090 closed. Bottom: ping and nc to port 22, then nmap with the firewall – only 22 open, everything else filtered</figcaption></figure>
+  </div>
+
+  <h2><span>02</span>Base configuration</h2>
+  <div class="card">
+    <p style="margin-top:0"><code>/etc/nftables.conf</code>: one <code>inet</code> table (IPv4 + IPv6), input policy <strong>drop</strong>.
+      Allowed: loopback, SSH, established/related, ICMP/ICMPv6 and DHCP replies; invalid packets and everything else are dropped and counted.
+      Forward drop, output accept.</p>
+    <figure><img src="img/02-nft-ruleset.png" alt=""><figcaption>nft -a list ruleset – rules with handle numbers</figcaption></figure>
+    <p><strong>closed</strong> = the host answered with a reset (no service); <strong>filtered</strong> = no answer at all, the firewall dropped the probe.</p>
+    <p style="margin-bottom:0">A new SSH session to server-b was opened before closing the old one, to make sure I could not lock myself out.</p>
+  </div>
+
+  <h2><span>04</span>Rule order: insert vs add</h2>
+  <div class="card">
+    <figure><img src="img/04a-http-rule-inserted.png" alt=""><figcaption>nft insert … tcp dport 80 accept – the rule is first in the chain (handle 13) and its counter grows</figcaption></figure>
+    <figure><img src="img/04b-http-allowed-curl.png" alt=""><figcaption>From heidilinux: HTTP 200 and the title "My Linux Server – Week 1"</figcaption></figure>
+    <figure><img src="img/05-http-blocked-again.png" alt=""><figcaption>Base config restored → curl times out again. Left: a rule added with add went after the drop (handle 14, 0 packets)</figcaption></figure>
+    <p style="margin-bottom:0"><code>insert</code> puts the rule at the start of the chain, <code>add</code> at the end. When I tested
+      <code>add</code>, the new rule landed <em>after</em> the final <code>counter drop</code> and its counter stayed at 0 packets:
+      rules are read top-down and the first verdict wins.</p>
+  </div>
+
+  <h2><span>05</span>Source address rules</h2>
+  <div class="card">
+    <figure><img src="img/06-saddr-allowed.png" alt=""><figcaption>ip saddr 195.148.21.16 → allowed; 192.0.2.123 → blocked; 195.148.21.0/24 → allowed</figcaption></figure>
+  </div>
+
+  <h2><span>06</span>DROP vs REJECT</h2>
+  <div class="card">
+    <figure><img src="img/07-drop-timeout.png" alt=""><figcaption>DROP: five SYN retries, no answer, curl gives up after 5 s (real 0m5.014s)</figcaption></figure>
+    <figure><img src="img/08-reject-tcp-reset.png" alt=""><figcaption>REJECT with tcp reset: the firewall answers with Flags [R.], curl fails after 1 ms (real 0m0.012s)</figcaption></figure>
+    <table style="margin-top:14px">
+      <tr><th></th><th>DROP</th><th>REJECT</th></tr>
+      <tr><td>Client sees</td><td>timeout (slow)</td><td>immediate "connection refused"</td></tr>
+      <tr><td>Scanner learns</td><td>almost nothing (filtered)</td><td>a firewall answered</td></tr>
+      <tr><td>Good for</td><td>internet-facing ports</td><td>internal networks, quicker error for users</td></tr>
+    </table>
+  </div>
+
+  <h2><span>07</span>Connection tracking</h2>
+  <div class="card">
+    <figure><img src="img/09a-conntrack-list.png" alt=""><figcaption>conntrack -L: my SSH sessions (ESTABLISHED), the MariaDB replication connection to heidilinux:3306, DNS queries and bots trying SSH (TIME_WAIT)</figcaption></figure>
+    <figure><img src="img/09b-conntrack-events.png" alt=""><figcaption>conntrack -E while running nc from heidilinux: NEW SYN_SENT → SYN_RECV → ESTABLISHED → FIN_WAIT → CLOSE</figcaption></figure>
+    <h3>server-b as a client (Python server on heidilinux:9090)</h3>
+    <figure><img src="img/10a-ct-before.png" alt=""><figcaption>10a: curl works; the established,related rule is handle 6</figcaption></figure>
+    <figure><img src="img/10b-ct-removed.png" alt=""><figcaption>10b: handle 6 deleted → curl times out</figcaption></figure>
+    <figure><img src="img/10c-ct-restored.png" alt=""><figcaption>10c: nft -f restores the rule → curl works again. heidilinux only logged the requests from 10a and 10c</figcaption></figure>
+    <p style="margin-bottom:0">Without the established rule the outgoing SYN leaves (output = accept), but heidilinux's SYN-ACK is dropped by
+      the input chain. The TCP handshake never completes, so no HTTP request is ever sent. SSH kept working, because it has its own
+      <code>tcp dport 22</code> rule.</p>
+  </div>
+
+  <h2><span>08</span>Counters and logging</h2>
+  <div class="card">
+    <pre>limit rate 5/second burst 10 packets log prefix "NFT-DROP: "
+counter drop</pre>
+    <p>The log rule is placed just before the final drop. <code>log</code> does not decide anything, so the packet continues to the drop rule.
+      The rate limit keeps a port scan from flooding the journal.</p>
+    <figure><img src="img/11-counters-before.png" alt=""><figcaption>Config checked with nft -c, loaded; drop counter at 0</figcaption></figure>
+    <figure><img src="img/12-counters-after-scan.png" alt=""><figcaption>nmap -p 1-1000 from heidilinux: drop counter grows, NFT-DROP lines in journalctl -k (DPT=80, 443)</figcaption></figure>
+    <p style="margin-bottom:0"><strong>Observation:</strong> only 6 packets were dropped, although nmap probed 1000 ports. The cPouta
+      security group only lets through 22, 80, 443, 8080, 9090, 3306 and ICMP, so most probes never reached server-b. Two layers of
+      firewall = defense in depth. The log also caught an unknown host probing port 80 before my own scan.</p>
+  </div>
+
+  <h2><span>09</span>Persistence</h2>
+  <div class="card">
+    <pre>sudo systemctl enable --now nftables
+sudo reboot</pre>
+    <figure><img src="img/13-after-reboot.png" alt=""><figcaption>After reboot: enabled, active, rules loaded from /etc/nftables.conf (counters start again from 0)</figcaption></figure>
+  </div>
+
+  <h2><span>10</span>Final configuration</h2>
+  <div class="card">
+    <pre>#!/usr/sbin/nft -f
+flush ruleset
+
+table inet firewall {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        iifname "lo" counter accept
+        tcp dport 22 counter accept
+        tcp dport { 80, 443 } counter accept
+        ip saddr 195.148.21.16 tcp dport 8080 counter accept
+
+        ct state established,related counter accept
+        ct state invalid counter drop
+
+        ip protocol icmp counter accept
+        meta l4proto ipv6-icmp counter accept
+
+        meta nfproto ipv4 udp sport 67 udp dport 68 counter accept
+        meta nfproto ipv6 udp sport 547 udp dport 546 counter accept
+
+        limit rate 5/second burst 10 packets log prefix "NFT-DROP: "
+        counter drop
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}</pre>
+    <figure><img src="img/14-final-ruleset.png" alt=""><figcaption>Final rule set loaded (the set { 80, 443 } took handle 6 internally)</figcaption></figure>
+    <figure><img src="img/15-final-tests.png" alt=""><figcaption>From heidilinux: HTTP 200, HTTPS refused in 1 ms, 8080 HTTP 200; nmap 22/80/8080 open, 443 closed, 9090 filtered</figcaption></figure>
+    <figure><img src="img/16-8080-blocked-from-home.png" alt=""><figcaption>From my home PC: port 8080 times out (not 195.148.21.16)</figcaption></figure>
+    <figure><img src="img/17-http-from-home.png" alt=""><figcaption>From my home PC: port 80 works – the Week 1 page</figcaption></figure>
+    <figure><img src="img/18-services-ok.png" alt=""><figcaption>nginx and MariaDB active, replication running (Yes / Yes, 0 s behind)</figcaption></figure>
+    <table style="margin-top:14px">
+      <tr><th>Port</th><th>nmap state</th><th>Meaning</th></tr>
+      <tr><td>22, 80, 8080</td><td class="ok">open</td><td>firewall allows, a service answers</td></tr>
+      <tr><td>443</td><td>closed</td><td>firewall allows, but nothing listens → kernel sends RST</td></tr>
+      <tr><td>9090</td><td class="no">filtered</td><td>firewall drops, no answer</td></tr>
+    </table>
+  </div>
+
+  <h2><span>11</span>What I learned</h2>
+  <div class="card">
+    <ul>
+      <li>Default deny: write down what is allowed, everything else is dropped – and allow SSH first.</li>
+      <li>Rule order matters: the first matching verdict wins (<code>insert</code> vs <code>add</code>).</li>
+      <li>Always check a config with <code>nft -c -f</code> before loading it; a failed check changes nothing.</li>
+      <li>Connection tracking is what makes a strict input chain usable: replies to my own connections come back in.</li>
+      <li>DROP hides, REJECT answers fast; nmap shows the difference as filtered vs closed.</li>
+      <li>The cloud security group and nftables together form two independent layers.</li>
+    </ul>
+  </div>
+
+  <footer>nftables · Ubuntu · CSC cPouta · server-b protected, heidilinux as tester · Week 7 B</footer>
+</div>
+</body>
+</html>
