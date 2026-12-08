@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viikko 7 C – Kaksi aktiivisesti hyödynnettyä haavoittuvuutta (CISA KEV)</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
+          --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
+          --mono:"Consolas","Courier New",monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; }
+  .wrap { max-width:880px; margin:0 auto; padding:24px 16px 40px; }
+  .mono, code { font-family:var(--mono); }
+  .term { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .term-bar { padding:10px 14px; border-bottom:1px solid var(--border); color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
+  .term-body { padding:18px 20px; }
+  .prompt { color:var(--green); font-weight:bold; }
+  h1 { font-family:var(--mono); color:var(--green); font-size:1.9rem; margin:10px 0 4px; }
+  h2 { font-family:var(--mono); color:var(--orange); font-size:1.15rem; border-bottom:1px dashed var(--border); padding-bottom:8px; margin:36px 0 14px; }
+  h2 span { color:var(--muted); margin-right:6px; }
+  h3 { color:var(--purple); font-size:1rem; margin:18px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .badge { display:inline-block; border:2px solid var(--pink); color:var(--pink); border-radius:999px; padding:3px 14px;
+           font-family:var(--mono); font-weight:bold; font-size:14px; letter-spacing:1px; box-shadow:0 0 10px rgba(230,10,214,.35); margin:4px 6px 0 0; }
+  .badge.r { border-color:var(--red); color:var(--red); box-shadow:0 0 10px rgba(255,85,85,.3); }
+  .badge.o { border-color:var(--orange); color:var(--orange); box-shadow:0 0 10px rgba(232,89,12,.3); }
+  code { color:var(--green); }
+  table { border-collapse:collapse; width:100%; font-size:15px; margin-top:8px; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#21262d; color:var(--purple); width:30%; }
+  a { color:var(--purple); }
+  ul { margin:0; padding-left:20px; }
+  .src { font-size:14px; color:var(--muted); }
+  footer { margin-top:40px; border-top:1px dashed var(--border); padding-top:14px; text-align:center; color:var(--muted); font-size:13px; font-family:var(--mono); }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar mono">
+      <span class="dot" style="background:var(--pink)"></span><span class="dot" style="background:var(--orange)"></span><span class="dot" style="background:var(--purple)"></span>
+      https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    </div>
+    <div class="term-body mono">
+      <div><span class="prompt">ubuntu@heidilinux:~$</span> grep -i linux kev.csv</div>
+      <h1>Tehtävä C: CISA KEV</h1>
+      <div style="color:var(--muted)">Kaksi erityyppistä, aktiivisesti hyödynnettyä haavoittuvuutta, jotka voisivat olla suomalaisen yrityksen Linux-palvelimella.</div>
+      <div style="margin-top:12px"><span class="badge r">CVE-2024-1086</span><span class="badge o">CVE-2026-24061</span></div>
+    </div>
+  </div>
+
+  <h2><span>00</span>Valinnat ja miksi</h2>
+  <div class="card">
+    <ul>
+      <li><strong>CVE-2024-1086</strong> on <em>paikallinen oikeuksien korotus</em> Linuxin ytimessä. Se on jokaisessa päivittämättömässä
+          Ubuntu-, Debian- tai RHEL-palvelimessa, ja se liittyy suoraan tämän viikon aiheeseen, koska vika on nftablesin ytimen osassa (netfilter: nf_tables).</li>
+      <li><strong>CVE-2026-24061</strong> on <em>etänä hyödynnettävä tunnistautumisen ohitus</em> verkkopalvelussa (telnetd). Telnet on yhä käytössä
+          vanhoissa palvelimissa, verkkolaitteissa ja teollisuuden sulautetuissa Linux-järjestelmissä.</li>
+    </ul>
+    <p style="margin-bottom:0">Tyypit eroavat: ensimmäinen vaatii jo pääsyn koneelle ja nostaa oikeudet rootiksi, toinen antaa root-pääsyn suoraan verkon yli ilman salasanaa.
+       Yhdessä ne kuvaavat tyypillistä hyökkäysketjua: sisäänpääsy → oikeuksien korotus.</p>
+  </div>
+
+  <h2><span>01</span>CVE-2024-1086 – Linux kernel, netfilter nf_tables use-after-free</h2>
+  <div class="card">
+    <table>
+      <tr><th>Millainen haavoittuvuus?</th><td>
+        Muistinkäsittelyvirhe (use-after-free, CWE-416) Linux-ytimen netfilter-alijärjestelmän <code>nf_tables</code>-osassa eli samassa koodissa,
+        joka toteuttaa nftables-palomuurin. Ydin vapauttaa muistialueen mutta käyttää sitä vielä myöhemmin, jolloin hyökkääjä voi ohjata, mitä vapautettuun
+        muistiin kirjoitetaan. Paikallinen käyttäjä, jolla ei ole erityisoikeuksia, voi näin saada <strong>root-oikeudet</strong>.
+        Vika tuli ytimeen jo vuonna 2014 (versio 3.15) ja koskee ytimiä ennen versioita 6.1.76, 6.6.15 ja 6.7.3.
+        Hyökkääjä tarvitsee ensin jonkin pääsyn koneelle, esimerkiksi murretun verkkosovelluksen kautta, mutta sen jälkeen koko palvelin on hänen.
+        CVSS 3.1: <strong>7.8 (High)</strong>.</td></tr>
+      <tr><th>Milloin julkaistu / milloin hyödynnetty?</th><td>
+        Julkaistiin <strong>31.1.2024</strong>. Tutkija Notselwyn julkaisi maaliskuussa 2024 yksityiskohtaisen analyysin ja toimivan hyökkäyskoodin (PoC).
+        CISA lisäsi sen KEV-listalle <strong>30.5.2024</strong> aktiivisen hyödyntämisen vuoksi (määräaika liittovaltion virastoille 20.6.2024).
+        <strong>31.10.2025</strong> CISA päivitti tiedon: haavoittuvuutta käytetään myös <strong>kiristyshaittaohjelmakampanjoissa</strong>.</td></tr>
+      <tr><th>Milloin korjaus saatavilla?</th><td>
+        Korjaus tehtiin ytimeen jo <strong>tammikuussa 2024</strong> (commit <code>f342de4e2f33</code>), ja vakaat ytimet 6.1.76, 6.6.15 ja 6.7.3 sisältävät sen.
+        Suuret jakelut (Ubuntu, Debian, RHEL) julkaisivat päivitetyt ytimet alkuvuodesta 2024. Korjaus oli siis saatavilla jo ennen KEV-listausta;
+        kiristyshaittaohjelmat hyödyntävät vuosia myöhemmin palvelimia, joita ei ole päivitetty.</td></tr>
+    </table>
+    <p class="src">Lähteet:
+      <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-1086">NVD</a> ·
+      <a href="https://www.crowdstrike.com/en-us/blog/active-exploitation-linux-kernel-privilege-escalation-vulnerability/">CrowdStrike</a> ·
+      <a href="https://www.bleepingcomputer.com/news/security/cisa-warns-of-actively-exploited-linux-privilege-elevation-flaw/">BleepingComputer</a> ·
+      <a href="https://securityaffairs.com/184076/security/old-linux-kernel-flaw-cve-2024-1086-resurfaces-in-ransomware-attacks.html">Security Affairs</a></p>
+  </div>
+
+  <h2><span>02</span>CVE-2026-24061 – GNU InetUtils telnetd, tunnistautumisen ohitus</h2>
+  <div class="card">
+    <table>
+      <tr><th>Millainen haavoittuvuus?</th><td>
+        Argumentin injektio (argument injection), joka johtaa tunnistautumisen ohitukseen. GNU InetUtils -paketin <code>telnetd</code> ei tarkista itse
+        käyttäjää, vaan käynnistää <code>/usr/bin/login</code>-ohjelman ja liittää sen komentoriville asiakkaan lähettämän <code>USER</code>-ympäristömuuttujan.
+        Jos hyökkääjä lähettää telnetin NEW_ENVIRON-option kautta arvon <code>-f root</code>, <code>login</code> tulkitsee sen valitsimeksi
+        "käyttäjä on jo tunnistettu" ja antaa <strong>root-komentotulkin ilman salasanaa</strong> – suoraan verkon yli, ilman tunnuksia.
+        Vika oli koodissa lähes 11 vuotta (versiot 1.9.3–2.7). CVSS 3.1: <strong>9.8 (Critical)</strong>.</td></tr>
+      <tr><th>Milloin julkaistu / milloin hyödynnetty?</th><td>
+        GNU:n tietoturvatiedote julkaistiin oss-security-listalla <strong>20.1.2026</strong> ja CVE <strong>21.1.2026</strong>.
+        Hyödyntäminen alkoi muutamassa päivässä: tietoturvayhtiöt havaitsivat koordinoidun kampanjan TCP-porttiin 23, ja Metasploit-moduuli tuli nopeasti saataville.
+        CISA lisäsi haavoittuvuuden KEV-listalle tammikuun lopussa 2026 (määräaika liittovaltion virastoille <strong>16.2.2026</strong>).</td></tr>
+      <tr><th>Milloin korjaus saatavilla?</th><td>
+        Korjaus heti julkaisun yhteydessä: GNU InetUtils <strong>2.8</strong> (tammikuu 2026). Debian julkaisi korjatut paketit tammikuussa ja
+        Ubuntu tiedotteen <strong>USN-7992-1 2.2.2026</strong> (24.04 LTS: <code>2:2.5-3ubuntu4.1</code>, 22.04 LTS: <code>2:2.2-2ubuntu0.2</code>).
+        Paras korjaus on silti olla ajamatta telnetiä lainkaan: käytä SSH:ta ja estä TCP/23 palomuurilla.</td></tr>
+    </table>
+    <p class="src">Lähteet:
+      <a href="https://ubuntu.com/security/CVE-2026-24061">Ubuntu Security</a> ·
+      <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-24061">NVD</a> ·
+      <a href="https://security-tracker.debian.org/tracker/CVE-2026-24061">Debian Security Tracker</a> ·
+      <a href="https://thehackernews.com/2026/01/critical-gnu-inetutils-telnetd-flaw.html">The Hacker News</a> ·
+      <a href="https://www.securityweek.com/organizations-warned-of-exploited-linux-vulnerabilities/">SecurityWeek</a></p>
+  </div>
+
+  <h2><span>03</span>Mitä tästä opin</h2>
+  <div class="card">
+    <p style="margin:0">Molemmissa tapauksissa korjaus oli saatavilla nopeasti, mutta hyökkäykset osuvat päivittämättömiin palvelimiin – CVE-2024-1086:ta
+       hyödynnettiin kiristyshaittaohjelmissa lähes kaksi vuotta korjauksen jälkeen. Ylläpidon kannalta tärkeintä on säännöllinen päivittäminen
+       (<code>apt update &amp;&amp; apt upgrade</code>, uudelleenkäynnistys ytimen päivityksen jälkeen) ja tarpeettomien palveluiden, kuten telnetin, poistaminen.</p>
+  </div>
+
+  <footer>Tehtävä C · TVT26KMO Linux · viikko 7 · lähteet tarkistettu 8.12.2026</footer>
+</div>
+</body>
+</html>
