@@ -120,9 +120,10 @@ location /salainenhakukone/ {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Script-Name /salainenhakukone;
+    # + three lines for the theme, see 09 Extra
 }</pre>
-    <figure><img src="img/searxng-home.png" alt="SearXNG start page"><figcaption>http://195.148.21.16/salainenhakukone/ – styles load and search suggestions work through the proxy</figcaption></figure>
-    <figure><img src="img/searxng-results.png" alt="SearXNG results"><figcaption>Search results combined from several engines (google cse, duckduckgo)</figcaption></figure>
+    <p style="margin-bottom:0">The search engine works through the proxy (styles, search suggestions, results from several engines).
+       Later I gave it my own underwater look – see <a href="#theme">09 Extra</a>.</p>
   </div>
 
   <h2><span>04</span>Task B1: DNS name srv001.dyn.oulu.net</h2>
@@ -212,6 +213,26 @@ good 195.148.21.16</pre>
     <h3>One IP address, many sites</h3>
     <p style="margin-bottom:0">Name-based virtual hosts are chosen only by the <code>Host</code> header. I could test them with
        <code>curl -H "Host: ..."</code> before the DNS record even existed.</p>
+  </div>
+
+  <h2 id="theme"><span>09</span>Extra: "Deep Search" underwater theme</h2>
+  <div class="card">
+    <p style="margin-top:0">I gave my SearXNG its own look without touching the container: Nginx adds my stylesheet to every page on the way to the browser.</p>
+<pre>location /salainenhakukone/ {
+    ...                                   # the proxy lines from 03
+    proxy_set_header Accept-Encoding "";  # sub_filter can only edit uncompressed HTML
+    sub_filter '&lt;/head&gt;' '&lt;link rel="stylesheet" href="/viikko6-theme/ocean.css"&gt;&lt;/head&gt;';
+    sub_filter_once on;
+}</pre>
+    <ul>
+      <li><code>/var/www/html/viikko6-theme/ocean.css</code> – the theme, pure CSS: water gradient, rocky cliffs, sea floor and corals as inline SVG.</li>
+      <li>Animations with <code>::before</code>/<code>::after</code> layers and <code>@keyframes</code>: light rays, rising bubbles, swaying seaweed,
+          two schools of fish and a shark. <code>z-index</code> keeps them behind the search box; <code>prefers-reduced-motion</code> turns them off.</li>
+      <li>Fonts Bangers and Anton (SIL Open Font License) are served from my own server, so the private search engine makes no requests to Google.</li>
+      <li>Tested with <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code>; the original snippet was backed up first.</li>
+    </ul>
+    <figure><img src="img/searxng-home.png" alt="Deep Search start page"><figcaption>http://195.148.21.16/salainenhakukone/ – the start page under water</figcaption></figure>
+    <figure><img src="img/searxng-results.png" alt="Deep Search results"><figcaption>Search results as frosted-glass cards (google cse, duckduckgo)</figcaption></figure>
   </div>
 
   <footer>Nginx · Docker · Ubuntu 26.04 LTS · CSC cPouta · Week 6</footer>

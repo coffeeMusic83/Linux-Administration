@@ -168,6 +168,9 @@ footer::after {
 #q { color: #063a5c !important; font-size: 1.15rem !important; background: transparent !important; }
 #send_search, #clear_search { color: #0a7fa6 !important; background: transparent !important; }
 
+/* results page: remove SearXNG's dark header bar so the water shows through */
+#search_header { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+
 /* ---------- top links, categories, filters ---------- */
 #links_on_top a, #links_on_top a span { color: #fff !important; font-family: "Anton", sans-serif; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 8px rgba(143,243,255,.8); }
 .category_button { font-family: "Anton", sans-serif !important; text-transform: uppercase; letter-spacing: .06em; color: var(--text) !important; }
