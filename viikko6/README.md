@@ -22,12 +22,13 @@ http://195.148.21.16/...                    → existing default site (weeks 1�
 | File | Installed as | Purpose |
 |---|---|---|
 | `config/docker-run.sh` | – | Starts SearXNG (`--restart unless-stopped`, port on 127.0.0.1 only) |
-| `config/viikko6-searxng.conf` | `/etc/nginx/snippets/viikko6-searxng.conf` | Reverse proxy `/salainenhakukone/` → container |
+| `config/viikko6-searxng.conf` | `/etc/nginx/snippets/viikko6-searxng.conf` | Reverse proxy `/salainenhakukone/` → container, adds the theme stylesheet with `sub_filter` |
 | `config/viikko6-vhosts` | `/etc/nginx/sites-available/viikko6-vhosts` (+ symlink in `sites-enabled/`) | Two name-based virtual hosts, HTTPS for srv001 |
 | `config/dyndns-update.sh` | – | Updates the A record of srv001.dyn.oulu.net (asks the key, never stores it) |
 | `sites/srv001/index.html` | `/var/www/srv001/index.html` | Page of virtual host 1 (green) |
 | `sites/fip/index.html` | `/var/www/fip/index.html` | Page of virtual host 2 (pink) |
 | `sites/common/index.html` | `/var/www/common/index.html` | Shared page, served at `/common/` by both virtual hosts (`alias`) |
+| `theme/ocean.css`, `theme/fonts/` | `/var/www/html/viikko6-theme/` | Extra: "Deep Search" underwater theme for SearXNG (self-hosted OFL fonts) |
 | `index.html`, `img/` | `/var/www/html/viikko6/` | Documentation page with screenshots |
 
 ## Setup summary
@@ -42,6 +43,8 @@ http://195.148.21.16/...                    → existing default site (weeks 1�
    The shared page goes to `/var/www/common/` and both server blocks serve it at `/common/` with `alias`.
 5. **HTTPS:** install the wildcard certificate as `/etc/ssl/dyn.oulu.net/fullchain.pem` (644) and
    `/etc/ssl/dyn.oulu.net/privkey.key` (600, root only). TCP 443 is open in the cPouta security group.
+
+6. **Extra theme:** copy `theme/*` to `/var/www/html/viikko6-theme/`; the snippet already contains the `sub_filter` lines.
 
 ## Not in this repository
 

@@ -93,7 +93,7 @@
         suffers (denial of service). At worst <strong>remote code execution</strong> with the worker's privileges – according to F5 when ASLR is off,
         but the published PoC bypasses ASLR by combining the bug with a file-read primitive. Temporary workaround: named captures instead of unnamed ones.</td></tr>
       <tr><th>My own server</th><td>
-        My Nginx configuration has no <code>rewrite</code> directives (weeks 1–6 use <code>location</code>, <code>proxy_pass</code> and <code>alias</code>),
+        My Nginx configuration has no <code>rewrite</code> directives (weeks 1–6 use <code>location</code>, <code>proxy_pass</code>, <code>alias</code> and <code>sub_filter</code>),
         so the vulnerable code path is not triggered. The package should still be kept up to date.</td></tr>
     </table>
     <p class="src">Sources:
