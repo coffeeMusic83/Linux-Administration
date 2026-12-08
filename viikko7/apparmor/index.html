@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 7 A – Node.js TCP logger confined with AppArmor</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
+          --green:#39ff14; --orange:#e8590c; --purple:#8a3ffc; --pink:#e60ad6; --red:#ff5555;
+          --mono:"Consolas","Courier New",monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 16px 40px; }
+  .mono, code, pre { font-family:var(--mono); }
+  .term { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .term-bar { padding:10px 14px; border-bottom:1px solid var(--border); color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
+  .term-body { padding:18px 20px; }
+  .prompt { color:var(--green); font-weight:bold; }
+  h1 { font-family:var(--mono); color:var(--green); font-size:2rem; margin:10px 0 4px; }
+  h2 { font-family:var(--mono); color:var(--orange); font-size:1.15rem; border-bottom:1px dashed var(--border); padding-bottom:8px; margin:36px 0 14px; }
+  h2 span { color:var(--muted); margin-right:6px; }
+  h3 { color:var(--purple); font-size:1rem; margin:18px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .badge { display:inline-block; border:2px solid var(--pink); color:var(--pink); border-radius:999px; padding:3px 14px;
+           font-family:var(--mono); font-weight:bold; font-size:14px; letter-spacing:1px; box-shadow:0 0 10px rgba(230,10,214,.35); margin:4px 6px 0 0; }
+  .badge.g { border-color:var(--green); color:var(--green); box-shadow:0 0 10px rgba(57,255,20,.3); }
+  code { color:var(--green); }
+  pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; overflow-x:auto; color:#f0e68c; font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#21262d; color:var(--purple); }
+  .ok { color:var(--green); font-weight:bold; }
+  .no { color:var(--red); font-weight:bold; }
+  a { color:var(--purple); }
+  ul { margin:0; padding-left:20px; }
+  figure { margin:14px 0 0; }
+  figure img { max-width:100%; border:1px solid var(--border); border-radius:8px; display:block; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:4px; font-family:var(--mono); }
+  footer { margin-top:40px; border-top:1px dashed var(--border); padding-top:14px; text-align:center; color:var(--muted); font-size:13px; font-family:var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar mono">
+      <span class="dot" style="background:var(--pink)"></span>
+      <span class="dot" style="background:var(--orange)"></span>
+      <span class="dot" style="background:var(--purple)"></span>
+      ubuntu@heidilinux: ~/viikko7/apparmor
+    </div>
+    <div class="term-body mono">
+      <div><span class="prompt">ubuntu@heidilinux:~$</span> sudo aa-status | grep tcp-logger</div>
+      <h1>Week 7 A: AppArmor &amp; chattr +a</h1>
+      <div style="color:var(--muted)">A Node.js TCP logger confined with an AppArmor profile and an append-only log file.</div>
+      <div style="margin-top:12px"><span class="badge">APPARMOR ENFORCE</span><span class="badge g">CHATTR +a</span></div>
+    </div>
+  </div>
+
+  <h2><span>00</span>Overview</h2>
+  <div class="card">
+    <ul>
+      <li>Node.js server <code>/opt/tcp-logger/server.js</code> listens on <code>127.0.0.1:31234</code> and appends each received line to
+          <code>/var/lib/tcp-logger/received.log</code>.</li>
+      <li>Runs as the system user <code>tcplogger</code> (no login shell). The code and folders belong to root.</li>
+      <li>AppArmor profile <code>tcp-logger</code> (allowlist): the log file is <strong>write-only</strong> (<code>w</code>, no <code>r</code>), no other ordinary file can be written.</li>
+      <li>File system attribute <code>chattr +a</code>: the log can only grow – it cannot be overwritten, emptied, deleted or renamed.</li>
+      <li>Finally a systemd unit with <code>AppArmorProfile=tcp-logger</code> runs it as a service.</li>
+    </ul>
+  </div>
+
+  <h2><span>04</span>Server without AppArmor</h2>
+  <div class="card">
+    <p style="margin-top:0">Started as <code>tcplogger</code> without a profile; four lines sent with <code>nc</code> were written to the log.</p>
+    <figure><img src="img/04-1-server-without-apparmor.png" alt=""><figcaption>Terminal 1: TCP logger listening on 127.0.0.1:31234</figcaption></figure>
+    <figure><img src="img/04-2-setup-and-test.png" alt=""><figcaption>Terminal 2: AppArmor enabled (Y), user and folders, node --check, test lines in received.log</figcaption></figure>
+  </div>
+
+  <h2><span>06</span>Append-only attribute, profile loaded, confined server</h2>
+  <div class="card">
+    <figure><img src="img/06-1-chattr-and-profile-loaded.png" alt=""><figcaption>ext4, lsattr shows "a", profile loaded: tcp-logger (enforce)</figcaption></figure>
+    <figure><img src="img/06-2-confined-server-test.png" alt=""><figcaption>Started with aa-exec -p tcp-logger: node runs as tcplogger with label tcp-logger//&amp;unconfined (enforce), message written</figcaption></figure>
+    <p style="margin-bottom:0">The label <code>tcp-logger//&amp;unconfined</code> means stacked profiles: every profile in the stack must allow an action, so the
+       tcp-logger rules decide.</p>
+  </div>
+
+  <h2><span>07</span>Testing the restrictions</h2>
+  <div class="card">
+    <table>
+      <tr><th>Test</th><th>Action</th><th>Result</th><th>Blocked by</th></tr>
+      <tr><td>A</td><td>Append to the log (O_APPEND)</td><td class="ok">allowed</td><td>–</td></tr>
+      <tr><td>B</td><td>Read the log</td><td class="no">EACCES</td><td>AppArmor (no r)</td></tr>
+      <tr><td>C</td><td>Open for writing without O_APPEND</td><td class="no">EPERM</td><td>chattr +a – also without AppArmor</td></tr>
+      <tr><td>D</td><td>Create /tmp/tcp-logger-test.txt</td><td class="no">EACCES</td><td>AppArmor</td></tr>
+      <tr><td>E</td><td>Read /etc/passwd</td><td class="no">EACCES</td><td>AppArmor</td></tr>
+      <tr><td>F</td><td>Run /usr/bin/id</td><td class="no">EACCES</td><td>AppArmor</td></tr>
+    </table>
+    <p>The error code shows which layer blocked the action: <code>EACCES</code> comes from AppArmor, <code>EPERM</code> from the append-only attribute.
+       Without AppArmor the user <code>tcplogger</code> could read the log (mode 640, owner tcplogger) – only the MAC layer stops it.</p>
+    <figure><img src="img/07-A-B-append-ok-read-denied.png" alt=""><figcaption>Test A: "Append test" added · Test B: EACCES when reading the log</figcaption></figure>
+    <figure><img src="img/07-C-1-write-without-append-denied.png" alt=""><figcaption>Test C with the profile: EPERM</figcaption></figure>
+    <figure><img src="img/07-C-2-without-apparmor-also-denied.png" alt=""><figcaption>Test C without the profile: still EPERM – chattr +a works on its own</figcaption></figure>
+    <figure><img src="img/07-D-create-tmp-denied.png" alt=""><figcaption>Test D: creating a file in /tmp denied</figcaption></figure>
+    <figure><img src="img/07-E-read-etc-passwd-denied.png" alt=""><figcaption>Test E: reading /etc/passwd denied</figcaption></figure>
+    <figure><img src="img/07-F-exec-id-denied.png" alt=""><figcaption>Test F: starting /usr/bin/id denied</figcaption></figure>
+    <h3>Kernel log (step 8)</h3>
+    <p>The DENIED lines match tests D (<code>mknod</code>, mask <code>c</code>), E (<code>open</code>, <code>r</code>) and F (<code>exec</code>, <code>x</code>).
+       <code>fsuid=993</code> is the tcplogger user. On Ubuntu 26.04 <code>/usr/bin/id</code> is a link to the Rust coreutils
+       (<code>/usr/lib/cargo/bin/coreutils/id</code>) – AppArmor checks the real path. The denied read of <code>/proc/version_signature</code>
+       is Node.js probing at start-up and does not affect the service.</p>
+    <figure><img src="img/07-log-apparmor-denied.png" alt=""><figcaption>journalctl -k: apparmor="DENIED" lines for profile tcp-logger</figcaption></figure>
+  </div>
+
+  <h2><span>09</span>systemd service</h2>
+  <div class="card">
+<pre>[Service]
+User=tcplogger
+Group=tcplogger
+AppArmorProfile=tcp-logger        # systemd attaches the profile, no aa-exec needed
+ExecStart=/usr/bin/node /opt/tcp-logger/server.js
+NoNewPrivileges=true
+CapabilityBoundingSet=            # no Linux capabilities at all
+Restart=on-failure</pre>
+    <figure><img src="img/09-1-systemd-service-running.png" alt=""><figcaption>enabled, active (running), listening on 127.0.0.1:31234</figcaption></figure>
+    <figure><img src="img/09-2-profile-and-restart.png" alt=""><figcaption>/proc/PID/attr/current = tcp-logger (enforce), "systemd test" written, "a" attribute still set, active after restart</figcaption></figure>
+    <figure><img src="img/09-3-status-after-restart.png" alt=""><figcaption>After the restart a new main PID is running</figcaption></figure>
+    <p style="margin-bottom:0"><strong>Observation:</strong> the restart took about a minute instead of a second. systemd waited for the old process to stop
+       before forcing it, which shows that the profile's tight rules can also affect how the service is stopped.</p>
+  </div>
+
+  <footer>Node.js 22 · AppArmor · Ubuntu 26.04 LTS · CSC cPouta · Week 7 A</footer>
+</div>
+</body>
+</html>
