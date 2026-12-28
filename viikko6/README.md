@@ -1,14 +1,16 @@
 # Week 6: Docker, reverse proxy, DNS and HTTPS
 
-Documentation page: http://195.148.21.16/viikko6/
+> The course servers (CSC cPouta) close on 1 January 2027, so there are no live links. The screenshots show the working services.
 
-| What | URL |
-|---|---|
-| SearXNG (Docker) through Nginx | http://195.148.21.16/salainenhakukone/ |
-| Virtual host 1, HTTPS | https://srv001.dyn.oulu.net/ |
-| Virtual host 1, HTTP (same page) | http://srv001.dyn.oulu.net/ |
-| Virtual host 2, HTTP (different page) | http://fip-195-148-21-16.kaj.poutavm.fi/ |
-| Same page under both names | https://srv001.dyn.oulu.net/common/ and http://fip-195-148-21-16.kaj.poutavm.fi/common/ |
+| What | Address on the course server | Screenshot |
+|---|---|---|
+| SearXNG (Docker) through Nginx | `/salainenhakukone/` | [front page](img/searxng-home.png), [results](img/searxng-results.png) |
+| Virtual host 1, HTTPS | `https://srv001.dyn.oulu.net/` | [HTTPS](img/vhost-srv001-https.png) |
+| Virtual host 1, HTTP (same page) | `http://srv001.dyn.oulu.net/` | [HTTP](img/vhost-srv001-http.png) |
+| Virtual host 2, HTTP (different page) | `http://fip-195-148-21-16.kaj.poutavm.fi/` | [HTTP](img/vhost-fip-http.png) |
+| Same page under both names | `/common/` on both virtual hosts | – |
+
+![SearXNG in a Docker container behind Nginx](img/searxng-home.png)
 
 ```
 Browser → :80 /salainenhakukone/ → Nginx → 127.0.0.1:8080 → Docker container "searxng"

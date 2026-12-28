@@ -4,8 +4,12 @@ Server **A** (`195.148.21.16`) runs the Week 2 visitor counter and the Week 3 re
 Server **B** (`128.214.255.114`) was created from a cPouta snapshot of A and works as
 a backup target and a read-only MariaDB replica.
 
-- Server A counter (increments): http://195.148.21.16/viikko2/
-- Server B replica page (read-only + documentation): http://128.214.255.114/viikko4/
+- Server A counter (`/viikko2/`): every page load increments the value
+- Server B replica page (`/viikko4/`): read-only, shows the replicated value and the replication status
+
+> The course servers (CSC cPouta) close on 1 January 2027, so there are no live links. The screenshots show the working service.
+
+![Replica page on server B](img/replica-page.png)
 
 ```
 A: /viikko2/ → Flask → MariaDB (master, binlog) ══ replication ══> B: MariaDB (replica, read_only) → Flask → /viikko4/

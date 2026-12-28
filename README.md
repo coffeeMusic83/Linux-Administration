@@ -18,12 +18,16 @@ from a single web server to replication, backups, containers, HTTPS and hardenin
 
 Every week's folder has its own README or documentation page with the commands, configuration and test results.
 
+> The course servers (CSC cPouta) close on 1 January 2027, so there are no live links. The screenshots show the working services.
+
 ---
 
 ## Week 2: Python + MariaDB visitor counter
 
 A Flask application served by Gunicorn (127.0.0.1:8000) behind Nginx at the path `/viikko2/`.
 The visit count is stored in the MariaDB table `counter`, so it survives restarts.
+
+![Visitor counter page](docs/viikko2-counter.png)
 
 ### Files
 - `app.py` – Flask application
