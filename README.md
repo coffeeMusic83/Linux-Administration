@@ -3,6 +3,7 @@
 Weekly assignments from the Linux Administration course (Oulu University of Applied Sciences),
 built and run on my own Ubuntu virtual machines in CSC cPouta. Each week builds on the previous one:
 from a single web server to replication, backups, containers, HTTPS and hardening.
+I made this using guides and an AI assistant.
 
 **Skills:** Linux (Ubuntu), Nginx, systemd, Bash, cron, Python/Flask + Gunicorn, MariaDB
 (replication), SSH, Docker, DNS and TLS/HTTPS, nftables, AppArmor, vulnerability analysis (CISA KEV).
